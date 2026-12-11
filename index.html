@@ -171,7 +171,7 @@
 
           <p>
             こんにちは！<br>
-            君君です。ｗ君と呼んでもOK！<br>
+            ジュンです。ｗ君と呼んでもOK！<br>
             ぽっちゃりした白虎のケモノです！
           </p>
 
@@ -212,12 +212,24 @@
         </div>
           </div>
 
-          <dl class="info-card">
-            <div><dt data-i18n="info.nick">暱稱</dt><dd data-i18n="info.nickV">君君・ｗ君</dd></div>
-            <div><dt data-i18n="info.sona">獸設</dt><dd data-i18n="info.sonaV">胖胖的白虎</dd></div>
-            <div><dt data-i18n="info.hours">出沒時間</dt><dd><a href="#about" class="shift-link" data-me="shiftNow"></a></dd></div>
-            <div><dt data-i18n="info.goal">目標</dt><dd><span data-i18n="info.goalV">踏遍日本 47 都道府縣</span> <a href="#japan" class="goal-n"><span data-stat="prefs">0</span> / 47</a></dd></div>
-          </dl>
+          <!-- 右欄：小資料卡＋獸設 -->
+          <div class="intro-side">
+
+            <dl class="info-card">
+              <div><dt data-i18n="info.nick">暱稱</dt><dd data-i18n="info.nickV">君君・ｗ君</dd></div>
+              <div><dt data-i18n="info.hours">出沒時間</dt><dd><a href="#about" class="shift-link" data-me="shiftNow"></a></dd></div>
+              <div><dt data-i18n="info.goal">目標</dt><dd><span data-i18n="info.goalV">踏遍日本 47 都道府縣</span> <a href="#japan" class="goal-n"><span data-stat="prefs">0</span> / 47</a></dd></div>
+            </dl>
+
+            <figure class="sona-card">
+              <figcaption data-i18n="card.sona">獸設</figcaption>
+              <button type="button" class="sona-thumb" id="sonaBtn" aria-haspopup="dialog">
+                <img src="me/ref-thumb.webp" alt="" width="640" height="363" loading="lazy" />
+              </button>
+              <p class="sona-hint" data-i18n="sona.hint">點圖看全圖</p>
+            </figure>
+
+          </div>
 
         </div>
 

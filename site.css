@@ -303,6 +303,35 @@ button { font: inherit; }
 .about-content ul.dot-list li { position: relative; padding-left: 1.2em; }
 .about-content ul.dot-list li::before { content: "・"; position: absolute; left: -.1em; color: var(--muted); }
 
+/* 右欄：小資料卡＋獸設 */
+.intro-side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+
+.sona-card {
+  margin: 0;
+  padding: 12px 14px 12px;
+  border-radius: 16px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+
+.sona-card figcaption { margin-bottom: 8px; font-size: 13px; color: var(--muted); }
+
+.sona-thumb {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #f7d9a0;
+  cursor: zoom-in;
+  transition: transform .2s, box-shadow .2s;
+}
+
+.sona-thumb:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(0, 0, 0, .35); }
+.sona-thumb img { display: block; width: 100%; height: auto; }
+.sona-hint { margin: 6px 0 0; font-size: 11px; color: var(--muted); text-align: center; }
+
 /* 右邊的小資料卡 */
 .info-card {
   margin: 0;
@@ -634,7 +663,9 @@ button { font: inherit; }
   .page-head h2 { font-size: 24px; }
 
   .intro-grid { grid-template-columns: 1fr; }
+  .intro-side { display: contents; }
   .info-card { order: -1; }
+  .sona-card { order: 1; }
   .about-box { padding: 2px 14px 16px; }
   .about-content { font-size: 15px; }
 

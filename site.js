@@ -15,10 +15,9 @@
       title: "君君(Jyun) 傳送門",
       name: "君君",
       "menu.about": "關於我", "menu.works": "委託作品", "menu.mailbox": "悄悄話",
-      "sec.intro": "介紹", "sec.shift": "出沒時間", "sec.interests": "興趣", "sec.friends": "一起玩！加好友",
+      "sec.intro": "介紹", "sec.shift": "出沒時間", "card.sona": "獸設", "sona.hint": "點圖看全圖", "sec.interests": "興趣", "sec.friends": "一起玩！加好友",
       "card.games": "遊戲", "card.anime": "動畫", "card.singers": "音樂", "card.concerts": "演唱會", "card.japan": "日本足跡",
       "info.nick": "暱稱", "info.nickV": "君君・ｗ君",
-      "info.sona": "獸設", "info.sonaV": "胖胖的白虎",
       "info.hours": "出沒時間", "info.hoursV": "輪班，不太固定",
       "info.goal": "目標", "info.goalV": "踏遍日本 47 都道府縣",
       "friend.steam": "Steam 好友代碼",
@@ -33,10 +32,9 @@
       title: "JYUN (君君) · Links & more",
       name: "JYUN",
       "menu.about": "About me", "menu.works": "Commissions", "menu.mailbox": "Whispers",
-      "sec.intro": "Intro", "sec.shift": "When I'm around", "sec.interests": "Interests", "sec.friends": "Let's play! Add me",
+      "sec.intro": "Intro", "sec.shift": "When I'm around", "card.sona": "Fursona ref", "sona.hint": "Tap to view full size", "sec.interests": "Interests", "sec.friends": "Let's play! Add me",
       "card.games": "Games", "card.anime": "Anime", "card.singers": "Music", "card.concerts": "Concerts", "card.japan": "Japan travels",
       "info.nick": "Nickname", "info.nickV": "JYUN (君君) / W君",
-      "info.sona": "Fursona", "info.sonaV": "Chubby white tiger",
       "info.hours": "Online", "info.hoursV": "Shift work, irregular",
       "info.goal": "Goal", "info.goalV": "All 47 prefectures of Japan",
       "friend.steam": "Steam friend code",
@@ -48,13 +46,12 @@
       copied: (label, id) => `Copied ${label}: ${id}`,
     },
     ja: {
-      title: "君君（JYUN）のページ",
-      name: "君君",
+      title: "ジュンのページ",
+      name: "ジュン",
       "menu.about": "自己紹介", "menu.works": "依頼イラスト", "menu.mailbox": "ないしょ話",
-      "sec.intro": "紹介", "sec.shift": "出没時間", "sec.interests": "好きなもの", "sec.friends": "一緒に遊ぼう！フレンド追加",
+      "sec.intro": "紹介", "sec.shift": "出没時間", "card.sona": "ケモノ設定", "sona.hint": "タップで全体を表示", "sec.interests": "好きなもの", "sec.friends": "一緒に遊ぼう！フレンド追加",
       "card.games": "ゲーム", "card.anime": "アニメ", "card.singers": "音楽", "card.concerts": "ライブ", "card.japan": "日本の足あと",
-      "info.nick": "ニックネーム", "info.nickV": "君君・ｗ君",
-      "info.sona": "ケモノ設定", "info.sonaV": "ぽっちゃり白虎",
+      "info.nick": "ニックネーム", "info.nickV": "ジュン・ｗ君",
       "info.hours": "出没時間", "info.hoursV": "シフト勤務で不定期",
       "info.goal": "目標", "info.goalV": "47都道府県制覇",
       "friend.steam": "Steam フレンドコード",
@@ -171,47 +168,69 @@
       const cap = document.createElement("span");
       cap.textContent = caption(w, i);
       b.append(img, cap);
-      b.addEventListener("click", () => openLb(i));
+      b.addEventListener("click", () => openLb(workItems(), i));
       grid.append(b);
     });
   }
 
   const lb = $("lb"), big = $("lbImg"), info = $("lbInfo"), idx = $("lbIndex");
 
+  // 浮動大圖可以顯示「一組圖」（委託作品）或「單張圖」（獸設）
+  // 每一項：{ src, title()：標題, artist, link }
+  let lbList = [];
+
+  const workItems = () => works.map((w) => ({
+    src: `gallery/img/${w.file}`,
+    title: () => (w.title ? nm(w.title) : ""),
+    alt: (i) => caption(w, i),
+    artist: w.artist,
+    link: w.link,
+  }));
+
   function drawLb(i) {
-    lbCur = (i + works.length) % works.length;
-    const w = works[lbCur];
-    big.src = `gallery/img/${w.file}`;
-    big.alt = caption(w, lbCur);
-    idx.textContent = `${lbCur + 1} / ${works.length}`;
+    const n = lbList.length;
+    if (!n) return;
+    lbCur = (i + n) % n;
+    const it = lbList[lbCur];
+    big.src = it.src;
+    big.alt = it.alt ? it.alt(lbCur) : it.title();
+    idx.textContent = n > 1 ? `${lbCur + 1} / ${n}` : "";
+    $("lbPrev").hidden = $("lbNext").hidden = n < 2;
     info.textContent = "";
-    if (w.title) {
+    const title = it.title();
+    if (title) {
       const t = document.createElement("strong");
-      t.textContent = nm(w.title);
+      t.textContent = title;
       info.append(t);
     }
-    if (w.artist) {
+    if (it.artist) {
       info.append(L().artist);
-      if (/^https?:\/\//.test(w.link || "")) {
+      if (/^https?:\/\//.test(it.link || "")) {
         const a = document.createElement("a");
-        a.href = w.link; a.target = "_blank"; a.rel = "noopener"; a.textContent = w.artist;
+        a.href = it.link; a.target = "_blank"; a.rel = "noopener"; a.textContent = it.artist;
         info.append(a);
       } else {
-        info.append(w.artist);
+        info.append(it.artist);
       }
     }
-    [lbCur - 1, lbCur + 1].forEach((k) => {
-      const n = works[(k + works.length) % works.length];
-      if (n) new Image().src = `gallery/img/${n.file}`;
-    });
+    if (n > 1) {
+      [lbCur - 1, lbCur + 1].forEach((k) => { new Image().src = lbList[(k + n) % n].src; });
+    }
   }
 
-  function openLb(i) {
+  function openLb(list, i) {
     lastFocus = document.activeElement;
+    lbList = list;
     drawLb(i);
     lb.hidden = false;
     document.body.style.overflow = "hidden";
     $("lbClose").focus();
+  }
+
+  // 獸設：點縮圖看全圖
+  const sonaBtn = $("sonaBtn");
+  if (sonaBtn) {
+    sonaBtn.addEventListener("click", () => openLb([{ src: "me/ref.webp", title: () => L()["card.sona"] }], 0));
   }
 
   function closeLb() {
