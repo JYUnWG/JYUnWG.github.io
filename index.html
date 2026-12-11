@@ -298,44 +298,6 @@
     }
 
     /* ================================
-       君君的小天地入口（六格）
-       ================================ */
-
-    .me-links {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      margin-top: 12px;
-    }
-
-    .me-links a {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      padding: 12px 8px;
-      border-radius: 12px;
-      text-decoration: none;
-      color: var(--text);
-      background: rgba(255, 255, 255, .04);
-      border: 1px solid rgba(255, 255, 255, .08);
-      transition: transform .2s, background .2s, border-color .2s;
-    }
-
-    .me-links a:hover {
-      transform: translateY(-2px);
-      background: rgba(255, 255, 255, .08);
-      border-color: rgba(255, 255, 255, .16);
-    }
-
-    .me-links b { font-size: 15px; }
-    .me-links span { font-size: 12px; color: var(--muted); }
-
-    .me-links a.hot {
-      border-color: rgba(56, 189, 248, .35);
-      background: rgba(56, 189, 248, .08);
-    }
-
-    /* ================================
        小工具（可展開）
        ================================ */
 
@@ -634,6 +596,8 @@
       }
     }
   </style>
+
+  <link rel="stylesheet" href="me/me.css" />
 </head>
 
 <body>
@@ -748,16 +712,51 @@
 
       <!-- ================================
            君君的小天地（動畫、歌手、演唱會、日本足跡、美食、推薦信箱）
-           內容在 me/data.js
+           點格子直接在下面展開；內容在 me/data.js，樣式 me/me.css，程式 me/me.js
            ================================ -->
 
-      <section class="me-links" aria-label="君君的小天地">
-        <a href="me/#anime"><b>動畫</b><span>看過的動畫</span></a>
-        <a href="me/#singers"><b>歌手</b><span>喜歡的歌手</span></a>
-        <a href="me/#concerts"><b>演唱會</b><span>看過的現場</span></a>
-        <a href="me/#japan"><b>日本足跡</b><span>47 都道府縣</span></a>
-        <a href="me/#food"><b>美食</b><span>推薦的餐廳</span></a>
-        <a href="me/#mailbox" class="hot"><b>推薦信箱</b><span>匿名也可以</span></a>
+      <section class="me" id="me" aria-label="君君的小天地">
+
+        <div class="me-head">
+          <p class="me-title">君君的小天地</p>
+          <span class="me-sub">點一格看看</span>
+        </div>
+
+        <div class="me-tabs" role="tablist">
+          <button class="me-tab" id="me-tab-anime" type="button" role="tab" aria-selected="false" aria-controls="mePanel" data-tab="anime">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2"/><polyline points="17 2 12 7 7 2"/></svg>
+            <b>動畫</b>
+            <small></small>
+          </button>
+          <button class="me-tab" id="me-tab-singers" type="button" role="tab" aria-selected="false" aria-controls="mePanel" data-tab="singers">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+            <b>歌手</b>
+            <small></small>
+          </button>
+          <button class="me-tab" id="me-tab-concerts" type="button" role="tab" aria-selected="false" aria-controls="mePanel" data-tab="concerts">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+            <b>演唱會</b>
+            <small></small>
+          </button>
+          <button class="me-tab" id="me-tab-japan" type="button" role="tab" aria-selected="false" aria-controls="mePanel" data-tab="japan">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            <b>日本足跡</b>
+            <small></small>
+          </button>
+          <button class="me-tab" id="me-tab-food" type="button" role="tab" aria-selected="false" aria-controls="mePanel" data-tab="food">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>
+            <b>美食</b>
+            <small></small>
+          </button>
+          <button class="me-tab" id="me-tab-mailbox" type="button" role="tab" aria-selected="false" aria-controls="mePanel" data-tab="mailbox">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+            <b>推薦信箱</b>
+            <small></small>
+          </button>
+        </div>
+
+        <div class="me-panel" id="mePanel" role="tabpanel" hidden></div>
+
       </section>
 
 
@@ -846,6 +845,9 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+
+  <script src="me/data.js"></script>
+  <script src="me/me.js"></script>
 
   <script src="gallery/works.js"></script>
 
