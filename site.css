@@ -262,7 +262,14 @@ button { font: inherit; }
   border: 1px solid var(--line);
 }
 
-.about-content { line-height: 1.8; color: #dbe3ee; }
+.about-content {
+  line-height: 1.8;
+  color: #dbe3ee;
+  text-wrap: pretty;   /* 避免最後一行只剩一兩個字 */
+  line-break: strict;  /* 標點不會跑到行首 */
+}
+
+.about-content > p:first-child { margin-top: 18px; }
 
 .about-content h2 {
   font-size: 19px;
@@ -620,12 +627,13 @@ button { font: inherit; }
   .side-foot .lang { display: none; }
   .copyright { text-align: center; }
 
-  .content { min-height: 0; margin: 14px 12px 0; padding: 20px 16px 26px; }
+  .content { min-height: 0; margin: 14px 10px 0; padding: 20px 14px 26px; }
   .page-head h2 { font-size: 24px; }
 
   .intro-grid { grid-template-columns: 1fr; }
   .info-card { order: -1; }
-  .about-box { padding: 2px 16px 16px; }
+  .about-box { padding: 2px 14px 16px; }
+  .about-content { font-size: 15px; }
 
   .interest-grid { flex-direction: column; align-items: stretch; }
   .i-col.c1, .i-col.c2, .i-col.c3 { flex: none; }
