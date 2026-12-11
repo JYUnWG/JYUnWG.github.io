@@ -14,7 +14,7 @@
     zh: {
       title: "君君(Jyun) 傳送門",
       name: "君君",
-      "menu.about": "關於我", "menu.works": "委託作品", "menu.mailbox": "敲敲話",
+      "menu.about": "關於我", "menu.works": "委託作品", "menu.mailbox": "悄悄話",
       "sec.intro": "介紹", "sec.interests": "興趣", "sec.friends": "一起玩！加好友",
       "card.games": "遊戲", "card.anime": "動畫", "card.singers": "音樂", "card.concerts": "演唱會", "card.japan": "日本足跡",
       "info.nick": "暱稱", "info.nickV": "君君・ｗ君",
@@ -32,7 +32,7 @@
     en: {
       title: "JYUN (君君) · Links & more",
       name: "JYUN",
-      "menu.about": "About me", "menu.works": "Commissions", "menu.mailbox": "Say hi",
+      "menu.about": "About me", "menu.works": "Commissions", "menu.mailbox": "Whispers",
       "sec.intro": "Intro", "sec.interests": "Interests", "sec.friends": "Let's play! Add me",
       "card.games": "Games", "card.anime": "Anime", "card.singers": "Music", "card.concerts": "Concerts", "card.japan": "Japan travels",
       "info.nick": "Nickname", "info.nickV": "JYUN (君君) / W君",
@@ -50,7 +50,7 @@
     ja: {
       title: "君君（JYUN）のページ",
       name: "君君",
-      "menu.about": "自己紹介", "menu.works": "依頼イラスト", "menu.mailbox": "ひとこと",
+      "menu.about": "自己紹介", "menu.works": "依頼イラスト", "menu.mailbox": "ないしょ話",
       "sec.intro": "紹介", "sec.interests": "好きなもの", "sec.friends": "一緒に遊ぼう！フレンド追加",
       "card.games": "ゲーム", "card.anime": "アニメ", "card.singers": "音楽", "card.concerts": "ライブ", "card.japan": "日本の足あと",
       "info.nick": "ニックネーム", "info.nickV": "君君・ｗ君",
