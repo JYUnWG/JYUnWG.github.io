@@ -7,6 +7,22 @@
 */
 window.ME_DATA = {
 
+  /* ---------- 遊戲 ----------
+     name : 遊戲名稱
+     info : 補充（伺服器等，可留空）
+     id   : 遊戲 ID（可留空；有填的話點一下就能複製）
+
+     範例：
+     { name: "遊戲名稱", info: "伺服器", id: "我的ID" },
+  */
+  games: [
+    { name: "FF14", info: "繁中・鳳凰", id: "W君" },
+    { name: "英雄聯盟", info: "", id: "福樂鈣多多#tw2" },
+    { name: "激鬥峽谷", info: "", id: "君君ッ" },
+    { name: "世界計畫", info: "", id: "" },
+    { name: "Shadowverse", info: "", id: "" },
+  ],
+
   /* ---------- 看過的動畫 ----------
      title  : 動畫名稱
      year   : 年份或季度，例如 "2024" 或 "2024 秋"（可留空）
@@ -31,6 +47,8 @@ window.ME_DATA = {
     { title: "Fate/strange Fake", fav: true },
     { title: "鋼之煉金術師", fav: true },
     { title: "獵人", fav: true },
+    { title: "OVERLORD", fav: true },
+    { title: "來自深淵", fav: true },
   ],
 
   /* ---------- 喜歡的歌手 ----------
@@ -120,19 +138,78 @@ window.ME_DATA = {
     { date: "2026-10", title: "奈良・大阪・京都", prefs: ["奈良", "大阪", "京都"], spots: [] },
   ],
 
-  /* ---------- 推薦的餐廳 ----------
-     name : 店名
-     area : 地區，例如 "板橋"、"中壢"、"東京"
-     type : 類型，例如 "拉麵"、"燒肉"、"甜點"
-     dish : 推薦餐點（可留空）
-     note : 一句心得（可留空）
-     map  : Google 地圖連結（可留空）
-
-     範例：
-     { name: "店名", area: "板橋", type: "拉麵", dish: "招牌拉麵", note: "", map: "" },
+  /* ---------- 英文、日文名稱 ----------
+     切換成 EN / 日本語 時，動畫、歌手、遊戲、地名會用這裡的寫法。
+     沒列在這裡的名字（例如 LiSA、ILLIT），各語言都顯示原本的寫法。
+     新增動畫或歌手時，記得在這裡也加一行。
   */
-  food: [
-  ],
+  names: {
+    "魔法少女小圓": { en: "Puella Magi Madoka Magica", ja: "魔法少女まどか☆マギカ" },
+    "進擊的巨人": { en: "Attack on Titan", ja: "進撃の巨人" },
+    "無職轉生": { en: "Mushoku Tensei: Jobless Reincarnation", ja: "無職転生 ～異世界行ったら本気だす～" },
+    "Re:從零開始的異世界生活": { en: "Re:ZERO -Starting Life in Another World-", ja: "Re:ゼロから始める異世界生活" },
+    "關於我轉生變成史萊姆這檔事": { en: "That Time I Got Reincarnated as a Slime", ja: "転生したらスライムだった件" },
+    "搖曳露營△": { en: "Laid-Back Camp", ja: "ゆるキャン△" },
+    "夏目友人帳": { en: "Natsume's Book of Friends", ja: "夏目友人帳" },
+    "貓與龍": { en: "Cat and Dragon", ja: "猫と竜" },
+    "相反的你與我": { en: "You and I Are Polar Opposites", ja: "相反な君と僕" },
+    "葬送的芙莉蓮": { en: "Frieren: Beyond Journey's End", ja: "葬送のフリーレン" },
+    "鋼之煉金術師": { en: "Fullmetal Alchemist", ja: "鋼の錬金術師" },
+    "獵人": { en: "Hunter x Hunter", ja: "HUNTER×HUNTER" },
+    "OVERLORD": { en: "Overlord", ja: "オーバーロード" },
+    "來自深淵": { en: "Made in Abyss", ja: "メイドインアビス" },
+    "ずっと真夜中でいいのに。": { en: "ZUTOMAYO", ja: "ずっと真夜中でいいのに。" },
+    "優里": { en: "Yuuri", ja: "優里" },
+    "米津玄師": { en: "Kenshi Yonezu", ja: "米津玄師" },
+    "ヨルシカ": { en: "Yorushika", ja: "ヨルシカ" },
+    "澤野弘之": { en: "Hiroyuki Sawano", ja: "澤野弘之" },
+    "梶浦由記": { en: "Yuki Kajiura", ja: "梶浦由記" },
+    "FF14": { en: "FINAL FANTASY XIV", ja: "ファイナルファンタジーXIV" },
+    "英雄聯盟": { en: "League of Legends", ja: "リーグ・オブ・レジェンド" },
+    "激鬥峽谷": { en: "League of Legends: Wild Rift", ja: "ワイルドリフト" },
+    "世界計畫": { en: "Project SEKAI", ja: "プロジェクトセカイ" },
+    "繁中・鳳凰": { en: "Traditional Chinese server・Phoenix", ja: "繁体字版・鳳凰サーバー" },
+    "台北": { en: "Taipei", ja: "台北" },
+    "橫濱": { en: "Yokohama", ja: "横浜" },
+    "奈良": { en: "Nara", ja: "奈良" },
+    "伏見稻荷": { en: "Fushimi Inari Taisha", ja: "伏見稲荷大社" },
+    "清水寺": { en: "Kiyomizu-dera", ja: "清水寺" },
+    "嵐山": { en: "Arashiyama", ja: "嵐山" },
+    "金閣寺": { en: "Kinkaku-ji", ja: "金閣寺" },
+    "箱根": { en: "Hakone", ja: "箱根" },
+    "江之島": { en: "Enoshima", ja: "江の島" },
+    "東京迪士尼海洋": { en: "Tokyo DisneySea", ja: "東京ディズニーシー" },
+    "東京迪士尼": { en: "Tokyo Disneyland", ja: "東京ディズニーランド" },
+    "川越": { en: "Kawagoe", ja: "川越" },
+    "台場": { en: "Odaiba", ja: "お台場" },
+    "明治神宮": { en: "Meiji Jingu", ja: "明治神宮" },
+    "河口湖": { en: "Lake Kawaguchi", ja: "河口湖" },
+    "御殿場 Outlet": { en: "Gotemba Premium Outlets", ja: "御殿場プレミアム・アウトレット" },
+    "上野": { en: "Ueno", ja: "上野" },
+    "淺草寺": { en: "Senso-ji", ja: "浅草寺" },
+    "草津溫泉": { en: "Kusatsu Onsen", ja: "草津温泉" },
+    "新橫濱": { en: "Shin-Yokohama", ja: "新横浜" },
+    "鎌倉大佛": { en: "Great Buddha of Kamakura", ja: "鎌倉大仏" },
+    "仙台": { en: "Sendai", ja: "仙台" },
+    "銀山溫泉": { en: "Ginzan Onsen", ja: "銀山温泉" },
+    "藏王樹冰": { en: "Zao snow monsters", ja: "蔵王の樹氷" },
+    "福岡": { en: "Fukuoka", ja: "福岡" },
+    "太宰府": { en: "Dazaifu", ja: "太宰府" },
+    "別府": { en: "Beppu", ja: "別府" },
+    "高千穗峽": { en: "Takachiho Gorge", ja: "高千穂峡" },
+    "阿蘇": { en: "Aso", ja: "阿蘇" },
+    "熊本": { en: "Kumamoto", ja: "熊本" },
+    "柳川": { en: "Yanagawa", ja: "柳川" },
+    "札幌": { en: "Sapporo", ja: "札幌" },
+    "小樽": { en: "Otaru", ja: "小樽" },
+    "函館": { en: "Hakodate", ja: "函館" },
+    "名古屋城": { en: "Nagoya Castle", ja: "名古屋城" },
+    "岐阜城": { en: "Gifu Castle", ja: "岐阜城" },
+    "吉卜力公園": { en: "Ghibli Park", ja: "ジブリパーク" },
+    "大森": { en: "Omori", ja: "大森" },
+    "褌": { en: "Fundoshi", ja: "褌" },
+    "壽司": { en: "Sushi", ja: "寿司" },
+  },
 
   /* ---------- 推薦信箱（Google 表單） ----------
      建好 Google 表單後，把網址和欄位代號填在這裡，信箱就會開放。

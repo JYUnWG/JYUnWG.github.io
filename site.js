@@ -1,28 +1,133 @@
 /*
-  君君的網站：選單切換、委託作品、複製 ID
+  君君的網站：選單切換、語言切換、委託作品、複製 ID
 */
 (() => {
   "use strict";
 
   const $ = (id) => document.getElementById(id);
 
-  // ---------- 選單：切換內容，不換頁 ----------
-  const pages = [...document.querySelectorAll(".page")].map((p) => p.id.replace(/^page-/, ""));
-  const menuLinks = [...document.querySelectorAll("#menu a")];
+  // ================================================================
+  // 介面文字（中文 / English / 日本語）
+  // 對應 index.html 裡的 data-i18n="…"
+  // ================================================================
+  const UI = {
+    zh: {
+      title: "君君(Jyun) 傳送門",
+      name: "Hi, 我是君君",
+      "menu.about": "關於我", "menu.works": "委託作品", "menu.mailbox": "敲敲話",
+      "sec.intro": "介紹", "sec.interests": "興趣", "sec.friends": "一起玩！加好友",
+      "card.games": "遊戲", "card.anime": "動畫", "card.singers": "音樂", "card.concerts": "演唱會", "card.japan": "日本足跡",
+      "info.nick": "暱稱", "info.nickV": "君君（JYUN）",
+      "info.sona": "獸設", "info.sonaV": "胖胖的白虎",
+      "info.hours": "出沒時間", "info.hoursV": "輪班，不太固定",
+      "info.goal": "目標", "info.goalV": "踏遍日本 47 都道府縣",
+      "friend.steam": "Steam 好友代碼",
+      "friend.hint": "點圖示直接加好友・點 ID 可以複製",
+      "tools.title": "小工具", "tool.blur": "模糊 / 馬賽克",
+      worksCount: (n) => `共 ${n} 張`,
+      artist: "繪師：",
+      work: (n) => `作品 ${n}`,
+      copied: (label, id) => `已複製 ${label}：${id}`,
+    },
+    en: {
+      title: "JYUN (君君) · Links & more",
+      name: "Hi, I'm JYUN",
+      "menu.about": "About me", "menu.works": "Commissions", "menu.mailbox": "Say hi",
+      "sec.intro": "Intro", "sec.interests": "Interests", "sec.friends": "Let's play! Add me",
+      "card.games": "Games", "card.anime": "Anime", "card.singers": "Music", "card.concerts": "Concerts", "card.japan": "Japan travels",
+      "info.nick": "Nickname", "info.nickV": "JYUN (君君)",
+      "info.sona": "Fursona", "info.sonaV": "Chubby white tiger",
+      "info.hours": "Online", "info.hoursV": "Shift work, irregular",
+      "info.goal": "Goal", "info.goalV": "All 47 prefectures of Japan",
+      "friend.steam": "Steam friend code",
+      "friend.hint": "Tap an icon to add me・Tap an ID to copy",
+      "tools.title": "TOOLS", "tool.blur": "Blur / Mosaic",
+      worksCount: (n) => `${n} pieces`,
+      artist: "Art by ",
+      work: (n) => `Artwork ${n}`,
+      copied: (label, id) => `Copied ${label}: ${id}`,
+    },
+    ja: {
+      title: "君君（JYUN）のページ",
+      name: "こんにちは、君君です",
+      "menu.about": "自己紹介", "menu.works": "依頼イラスト", "menu.mailbox": "ひとこと",
+      "sec.intro": "紹介", "sec.interests": "好きなもの", "sec.friends": "一緒に遊ぼう！フレンド追加",
+      "card.games": "ゲーム", "card.anime": "アニメ", "card.singers": "音楽", "card.concerts": "ライブ", "card.japan": "日本の足あと",
+      "info.nick": "ニックネーム", "info.nickV": "君君（JYUN）",
+      "info.sona": "ケモノ設定", "info.sonaV": "ぽっちゃり白虎",
+      "info.hours": "出没時間", "info.hoursV": "シフト勤務で不定期",
+      "info.goal": "目標", "info.goalV": "47都道府県制覇",
+      "friend.steam": "Steam フレンドコード",
+      "friend.hint": "アイコンでフレンド追加・IDタップでコピー",
+      "tools.title": "ツール", "tool.blur": "ぼかし・モザイク",
+      worksCount: (n) => `全 ${n} 枚`,
+      artist: "絵：",
+      work: (n) => `作品 ${n}`,
+      copied: (label, id) => `${label} をコピーしました：${id}`,
+    },
+  };
 
-  function show(id, fromClick) {
-    if (!pages.includes(id)) id = "about";
-    pages.forEach((p) => $("page-" + p).classList.toggle("active", p === id));
-    menuLinks.forEach((a) => {
-      const on = a.dataset.page === id;
-      if (on) a.setAttribute("aria-current", "page");
-      else a.removeAttribute("aria-current");
-      // 手機的橫向選單：把目前這格捲到看得見的地方
-      if (on) a.scrollIntoView({ block: "nearest", inline: "center", behavior: fromClick ? "smooth" : "auto" });
+  const HTML_LANG = { zh: "zh-Hant", en: "en", ja: "ja" };
+  const NAMES = (window.ME_DATA && window.ME_DATA.names) || {};
+  let lang = "zh";
+  const L = () => UI[lang];
+  const nm = (zh) => (lang !== "zh" && NAMES[zh] && NAMES[zh][lang]) || zh || "";
+
+  function savedLang() {
+    try { return localStorage.getItem("lang"); } catch (e) { return null; }
+  }
+
+  function setLang(next, save) {
+    lang = UI[next] ? next : "zh";
+    if (save) { try { localStorage.setItem("lang", lang); } catch (e) { /* 無痕模式可能存不了 */ } }
+
+    document.documentElement.lang = HTML_LANG[lang];
+    document.title = L().title;
+
+    document.querySelectorAll("[data-i18n]").forEach((el) => {
+      const v = L()[el.dataset.i18n];
+      if (typeof v === "string") el.textContent = v;
     });
 
-    // 換頁後回到內容最上面（手機：停在選單下面）
-    if (fromClick) {
+    // 自我介紹：中文是原本那段；英文、日文是翻譯
+    const zhAbout = document.querySelector(".about-content:not([data-lang-block])");
+    if (zhAbout) zhAbout.hidden = lang !== "zh";
+    document.querySelectorAll("[data-lang-block]").forEach((el) => { el.hidden = el.dataset.langBlock !== lang; });
+
+    document.querySelectorAll(".lang button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
+
+    if (window.ME) window.ME.render(lang);
+    drawWorks();
+    if (lbCur >= 0) drawLb(lbCur);
+  }
+
+  document.querySelectorAll(".lang button").forEach((b) => {
+    b.addEventListener("click", () => setLang(b.dataset.lang, true));
+  });
+
+  // ================================================================
+  // 選單：切換內容，不換頁
+  // ================================================================
+  const PAGES = ["about", "works", "mailbox"];
+  // 舊網址也能用：#anime 之類會打開「關於我」並捲到那張卡
+  const OLD = { anime: "card-anime", singers: "card-singers", concerts: "card-concerts", games: "card-games", japan: "card-japan" };
+  const menuLinks = [...document.querySelectorAll("#menu a")];
+
+  function show(hash, fromClick) {
+    let id = hash, scrollTo = null;
+    if (OLD[hash]) { id = "about"; scrollTo = OLD[hash]; }
+    if (!PAGES.includes(id)) id = "about";
+
+    PAGES.forEach((p) => $("page-" + p).classList.toggle("active", p === id));
+    menuLinks.forEach((a) => {
+      if (a.dataset.page === id) a.setAttribute("aria-current", "page");
+      else a.removeAttribute("aria-current");
+    });
+
+    if (scrollTo) {
+      requestAnimationFrame(() => $(scrollTo).scrollIntoView({ block: "start" }));
+    } else if (fromClick) {
+      // 換頁後回到內容最上面（手機：停在選單下面）
       const menu = $("menu");
       const sticky = getComputedStyle(menu).position === "sticky";
       const top = sticky ? $("content").getBoundingClientRect().top + window.scrollY - menu.offsetHeight - 8 : 0;
@@ -31,120 +136,122 @@
   }
 
   window.addEventListener("hashchange", () => show(location.hash.slice(1), true));
-  show(location.hash.slice(1), false);
 
-  // ---------- 關於我：快速數字 ----------
-  const S = window.ME_STATS || {};
-  document.querySelectorAll("[data-stat]").forEach((el) => {
-    el.textContent = String(S[el.dataset.stat] || 0);
-  });
+  // ================================================================
+  // 委託作品：格子＋浮動大圖
+  // ================================================================
+  const works = window.WORKS || [];
+  const grid = $("worksGrid");
+  let lbCur = -1, lastFocus = null;
 
-  // ---------- 委託作品：格子＋浮動大圖 ----------
-  (() => {
-    const works = window.WORKS || [];
-    const grid = $("worksGrid");
+  function caption(w, i) {
+    return [w.title && nm(w.title), w.artist && L().artist + w.artist].filter(Boolean).join("・") || L().work(i + 1);
+  }
+
+  function drawWorks() {
     if (!grid) return;
-    $("worksCount").textContent = works.length ? `共 ${works.length} 張` : "";
-
+    grid.textContent = "";
+    $("worksCount").textContent = works.length ? L().worksCount(works.length) : "";
     works.forEach((w, i) => {
       const b = document.createElement("button");
       b.type = "button";
       b.className = "work";
       const img = document.createElement("img");
       img.src = `gallery/thumb/${w.file}`;
-      img.alt = w.title || `委託作品 ${i + 1}`;
+      img.alt = caption(w, i);
       img.loading = "lazy";
       const cap = document.createElement("span");
-      cap.textContent = [w.title, w.artist && `繪師：${w.artist}`].filter(Boolean).join("・") || `作品 ${i + 1}`;
+      cap.textContent = caption(w, i);
       b.append(img, cap);
-      b.addEventListener("click", () => open(i));
+      b.addEventListener("click", () => openLb(i));
       grid.append(b);
     });
+  }
 
-    const lb = $("lb"), big = $("lbImg"), info = $("lbInfo"), idx = $("lbIndex");
-    let cur = -1, lastFocus = null;
+  const lb = $("lb"), big = $("lbImg"), info = $("lbInfo"), idx = $("lbIndex");
 
-    function draw(i) {
-      cur = (i + works.length) % works.length;
-      const w = works[cur];
-      big.src = `gallery/img/${w.file}`;
-      big.alt = w.title || `委託作品 ${cur + 1}`;
-      idx.textContent = `${cur + 1} / ${works.length}`;
-      info.textContent = "";
-      if (w.title) {
-        const t = document.createElement("strong");
-        t.textContent = w.title;
-        info.append(t);
+  function drawLb(i) {
+    lbCur = (i + works.length) % works.length;
+    const w = works[lbCur];
+    big.src = `gallery/img/${w.file}`;
+    big.alt = caption(w, lbCur);
+    idx.textContent = `${lbCur + 1} / ${works.length}`;
+    info.textContent = "";
+    if (w.title) {
+      const t = document.createElement("strong");
+      t.textContent = nm(w.title);
+      info.append(t);
+    }
+    if (w.artist) {
+      info.append(L().artist);
+      if (/^https?:\/\//.test(w.link || "")) {
+        const a = document.createElement("a");
+        a.href = w.link; a.target = "_blank"; a.rel = "noopener"; a.textContent = w.artist;
+        info.append(a);
+      } else {
+        info.append(w.artist);
       }
-      if (w.artist) {
-        info.append("繪師：");
-        if (/^https?:\/\//.test(w.link || "")) {
-          const a = document.createElement("a");
-          a.href = w.link; a.target = "_blank"; a.rel = "noopener"; a.textContent = w.artist;
-          info.append(a);
-        } else {
-          info.append(w.artist);
-        }
-      }
-      [cur - 1, cur + 1].forEach((k) => {
-        const n = works[(k + works.length) % works.length];
-        if (n) new Image().src = `gallery/img/${n.file}`;
-      });
     }
-
-    function open(i) {
-      lastFocus = document.activeElement;
-      draw(i);
-      lb.hidden = false;
-      document.body.style.overflow = "hidden";
-      $("lbClose").focus();
-    }
-
-    function close() {
-      lb.hidden = true;
-      document.body.style.overflow = "";
-      cur = -1;
-      if (lastFocus) lastFocus.focus();
-    }
-
-    $("lbClose").addEventListener("click", close);
-    $("lbPrev").addEventListener("click", () => draw(cur - 1));
-    $("lbNext").addEventListener("click", () => draw(cur + 1));
-    $("lbStage").addEventListener("click", (e) => { if (e.target.id === "lbStage") close(); });
-    document.addEventListener("keydown", (e) => {
-      if (cur < 0) return;
-      if (e.key === "Escape") close();
-      else if (e.key === "ArrowLeft") draw(cur - 1);
-      else if (e.key === "ArrowRight") draw(cur + 1);
+    [lbCur - 1, lbCur + 1].forEach((k) => {
+      const n = works[(k + works.length) % works.length];
+      if (n) new Image().src = `gallery/img/${n.file}`;
     });
+  }
 
-    // 手機左右滑換圖
-    let sx = null, sy = 0;
-    const stage = $("lbStage");
-    stage.addEventListener("touchstart", (e) => {
-      if (e.touches.length !== 1) { sx = null; return; }
-      sx = e.touches[0].clientX; sy = e.touches[0].clientY;
-    }, { passive: true });
-    stage.addEventListener("touchmove", (e) => {
-      if (sx === null || e.touches.length !== 1) return;
-      const dx = e.touches[0].clientX - sx;
-      if (Math.abs(dx) > Math.abs(e.touches[0].clientY - sy)) {
-        big.style.transition = "none";
-        big.style.transform = `translateX(${dx * 0.6}px)`;
-      }
-    }, { passive: true });
-    stage.addEventListener("touchend", (e) => {
-      if (sx === null) return;
-      const t = e.changedTouches[0];
-      const dx = t.clientX - sx, dy = t.clientY - sy;
-      big.style.transition = "";
-      big.style.transform = "";
-      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.2) draw(cur + (dx < 0 ? 1 : -1));
-      sx = null;
-    });
-  })();
+  function openLb(i) {
+    lastFocus = document.activeElement;
+    drawLb(i);
+    lb.hidden = false;
+    document.body.style.overflow = "hidden";
+    $("lbClose").focus();
+  }
 
-  // ---------- 點 ID 複製 ----------
+  function closeLb() {
+    lb.hidden = true;
+    document.body.style.overflow = "";
+    lbCur = -1;
+    if (lastFocus) lastFocus.focus();
+  }
+
+  $("lbClose").addEventListener("click", closeLb);
+  $("lbPrev").addEventListener("click", () => drawLb(lbCur - 1));
+  $("lbNext").addEventListener("click", () => drawLb(lbCur + 1));
+  $("lbStage").addEventListener("click", (e) => { if (e.target.id === "lbStage") closeLb(); });
+  document.addEventListener("keydown", (e) => {
+    if (lbCur < 0) return;
+    if (e.key === "Escape") closeLb();
+    else if (e.key === "ArrowLeft") drawLb(lbCur - 1);
+    else if (e.key === "ArrowRight") drawLb(lbCur + 1);
+  });
+
+  // 手機左右滑換圖
+  let sx = null, sy = 0;
+  const stage = $("lbStage");
+  stage.addEventListener("touchstart", (e) => {
+    if (e.touches.length !== 1) { sx = null; return; }
+    sx = e.touches[0].clientX; sy = e.touches[0].clientY;
+  }, { passive: true });
+  stage.addEventListener("touchmove", (e) => {
+    if (sx === null || e.touches.length !== 1) return;
+    const dx = e.touches[0].clientX - sx;
+    if (Math.abs(dx) > Math.abs(e.touches[0].clientY - sy)) {
+      big.style.transition = "none";
+      big.style.transform = `translateX(${dx * 0.6}px)`;
+    }
+  }, { passive: true });
+  stage.addEventListener("touchend", (e) => {
+    if (sx === null) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - sx, dy = t.clientY - sy;
+    big.style.transition = "";
+    big.style.transform = "";
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.2) drawLb(lbCur + (dx < 0 ? 1 : -1));
+    sx = null;
+  });
+
+  // ================================================================
+  // 點 ID 複製（包含遊戲卡片裡的 ID，所以用事件委派）
+  // ================================================================
   const toastEl = $("toast");
   function toast(msg) {
     toastEl.textContent = msg;
@@ -170,12 +277,21 @@
     });
   }
 
-  document.querySelectorAll("[data-copy]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const id = btn.dataset.copy, label = btn.dataset.label;
-      copyText(id).then(() => toast(`已複製 ${label}：${id}`)).catch(() => toast(`${label}：${id}`));
-    });
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-copy]");
+    if (!btn) return;
+    const id = btn.dataset.copy, label = btn.dataset.label || "ID";
+    copyText(id).then(() => toast(L().copied(label, id))).catch(() => toast(`${label}：${id}`));
   });
 
+  // ================================================================
+  // 開始
+  // ================================================================
   $("y").textContent = new Date().getFullYear();
+  setLang(savedLang() || "zh", false);
+
+  const S = window.ME ? window.ME.stats() : {};
+  document.querySelectorAll("[data-stat]").forEach((el) => { el.textContent = String(S[el.dataset.stat] || 0); });
+
+  show(location.hash.slice(1), false);
 })();

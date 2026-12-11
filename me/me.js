@@ -1,12 +1,108 @@
 /*
-  更多關於我：動畫、音樂、演唱會、日本足跡、美食、推薦信箱
-  首頁上有 data-me="anime" 之類的容器，這支程式會把內容畫進去。
+  更多關於我：遊戲、動畫、音樂、演唱會、日本足跡、推薦信箱
+  首頁上的 <div data-me="anime"></div> 之類的容器會被填入內容。
+  支援中文 / English / 日本語：site.js 切換語言時會呼叫 ME.render(lang)。
   資料在 me/data.js
 */
 (() => {
   "use strict";
 
   const D = window.ME_DATA || {};
+  const NAMES = D.names || {};
+  let LANG = "zh";
+
+  // ---------- 介面文字 ----------
+  const T = {
+    zh: {
+      empty: "整理中，敬請期待",
+      favAnime: "以下都是我大推的動畫！",
+      favSingers: "以下都是我大推的歌手！",
+      upcoming: "即將參加",
+      past: "看過了",
+      soon: "即將參加",
+      copyHint: "點 ID 可以複製",
+      japanGoal: (n) => (n ? `去了 ${n} 次日本・目標踏遍 47 都道府縣` : "目標：踏遍日本 47 個都道府縣"),
+      times: (n) => `${n} 次`,
+      timesLong: (n) => `去過 ${n} 次`,
+      lv: ["1 次", "2–4 次", "5 次以上", "還沒去"],
+      tapPref: "點一個縣，看看去過幾次、去了哪裡",
+      notYet: "還沒去過，總有一天！",
+      mapLabel: "日本都道府縣地圖",
+      visited: (n) => `（去過 ${n} 次）`,
+      mailIntro: ["推薦我好看的動畫、好聽的歌，或是有什麼想對我說的話，都可以丟進來！", "名字可以不填，不填就是匿名。"],
+      mailTypes: { "推薦動畫": "推薦動畫", "推薦歌曲": "推薦歌曲", "想說的話": "想說的話" },
+      mailHints: { "推薦動畫": "動畫名稱、為什麼推薦", "推薦歌曲": "歌名、歌手、為什麼推薦", "想說的話": "想對君君說的話" },
+      mailName: "你的名字（選填，不填就是匿名）",
+      send: "送出",
+      notReady: "信箱準備中，很快就會開放！",
+      emptyContent: "內容還是空的喔",
+      sending: "送出中…",
+      sent: "收到了，謝謝你！",
+      failed: "送出失敗，請稍後再試一次",
+    },
+    en: {
+      empty: "Coming soon",
+      favAnime: "All of these are my top picks!",
+      favSingers: "All of these are my top picks!",
+      upcoming: "Upcoming",
+      past: "Attended",
+      soon: "Upcoming",
+      copyHint: "Tap an ID to copy",
+      japanGoal: (n) => (n ? `${n} trips to Japan・Goal: all 47 prefectures` : "Goal: visit all 47 prefectures"),
+      times: (n) => `${n}×`,
+      timesLong: (n) => `Visited ${n} time${n > 1 ? "s" : ""}`,
+      lv: ["1 visit", "2–4 visits", "5+ visits", "Not yet"],
+      tapPref: "Tap a prefecture to see the trips",
+      notYet: "Not yet — someday!",
+      mapLabel: "Map of Japan's prefectures",
+      visited: (n) => ` (visited ${n}×)`,
+      mailIntro: ["Recommend me an anime or a song, or just leave a message!", "Your name is optional — leave it blank to stay anonymous."],
+      mailTypes: { "推薦動畫": "Anime", "推薦歌曲": "Song", "想說的話": "Message" },
+      mailHints: { "推薦動畫": "Anime title and why you recommend it", "推薦歌曲": "Song, artist, and why you recommend it", "想說的話": "Your message" },
+      mailName: "Your name (optional — blank means anonymous)",
+      send: "Send",
+      notReady: "The mailbox opens soon!",
+      emptyContent: "Please write something first",
+      sending: "Sending…",
+      sent: "Got it, thank you!",
+      failed: "Couldn't send. Please try again later.",
+    },
+    ja: {
+      empty: "準備中です",
+      favAnime: "ぜんぶ激推しのアニメです！",
+      favSingers: "ぜんぶ激推しのアーティストです！",
+      upcoming: "これから参加",
+      past: "参加済み",
+      soon: "参加予定",
+      copyHint: "IDをタップでコピー",
+      japanGoal: (n) => (n ? `日本旅行 ${n} 回・目標は47都道府県制覇` : "目標：47都道府県制覇"),
+      times: (n) => `${n} 回`,
+      timesLong: (n) => `${n} 回訪問`,
+      lv: ["1 回", "2〜4 回", "5 回以上", "未訪問"],
+      tapPref: "都道府県をタップすると旅の記録が見られます",
+      notYet: "まだ行ったことがありません。いつか必ず！",
+      mapLabel: "日本の都道府県マップ",
+      visited: (n) => `（${n} 回訪問）`,
+      mailIntro: ["おすすめのアニメや曲、伝えたいことがあれば気軽にどうぞ！", "名前は空欄でもOK。空欄なら匿名になります。"],
+      mailTypes: { "推薦動畫": "アニメ", "推薦歌曲": "曲", "想說的話": "メッセージ" },
+      mailHints: { "推薦動畫": "アニメのタイトルとおすすめ理由", "推薦歌曲": "曲名・アーティスト・おすすめ理由", "想說的話": "君君へのメッセージ" },
+      mailName: "お名前（任意・空欄なら匿名）",
+      send: "送信",
+      notReady: "メールボックスはまもなくオープンします！",
+      emptyContent: "内容がまだ空です",
+      sending: "送信中…",
+      sent: "届きました、ありがとう！",
+      failed: "送信できませんでした。また後で試してください。",
+    },
+  };
+  const t = () => T[LANG] || T.zh;
+
+  // 專有名詞：用 data.js 的 names 換成英文 / 日文
+  function nm(zh) {
+    if (LANG === "zh" || !zh) return zh || "";
+    const n = NAMES[zh];
+    return (n && n[LANG]) || zh;
+  }
 
   // ---------- 小工具 ----------
   function el(tag, cls, text) {
@@ -16,75 +112,62 @@
     return e;
   }
 
-  const empty = (t) => el("div", "me-empty", t || "整理中，敬請期待");
+  const empty = (text) => el("div", "me-empty", text || t().empty);
   const safeLink = (u) => (/^https?:\/\//i.test(u || "") ? u : "");
   const favFirst = (a, b) => (b.fav ? 1 : 0) - (a.fav ? 1 : 0);
-
-  function favNote(text) {
-    const p = el("p", "me-fav-note");
-    p.append(el("span", "me-badge fav", "大推"), " " + text);
-    return p;
-  }
+  const fmtDate = (d) => String(d || "").replace(/-/g, "/");
+  const fmtYM = (d) => String(d || "").replace(/^(\d{4})-(\d{2}).*$/, "$1/$2");
 
   function todayStr() {
     const n = new Date();
     return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}-${String(n.getDate()).padStart(2, "0")}`;
   }
 
-  function filterBar(options, onPick) {
-    const bar = el("div", "me-filters");
-    options.forEach((o, i) => {
-      const b = el("button", "me-filter" + (i === 0 ? " active" : ""), o);
-      b.type = "button";
-      b.addEventListener("click", () => {
-        bar.querySelectorAll(".me-filter").forEach((x) => x.classList.toggle("active", x === b));
-        onPick(o);
-      });
-      bar.append(b);
-    });
-    return bar;
+  function favNote(text) {
+    const p = el("p", "me-fav-note");
+    p.append(el("span", "me-badge fav", LANG === "en" ? "Top pick" : LANG === "ja" ? "激推し" : "大推"), " " + text);
+    return p;
   }
 
-  function linkEl(url, text) {
-    const a = el("a", "link", text);
-    a.href = url;
-    a.target = "_blank";
-    a.rel = "noopener";
-    return a;
-  }
-
-  // ---------- 日本都道府縣（方格地圖位置） ----------
-  // [名稱, 欄, 列, 寬]
+  // ---------- 日本都道府縣 ----------
+  // [中文, 欄, 列, 寬, English, 日本語]
   const PREFS = [
-    ["北海道", 11, 0, 2],
-    ["青森", 12, 1], ["秋田", 11, 2], ["岩手", 12, 2],
-    ["石川", 8, 3], ["富山", 9, 3], ["新潟", 10, 3], ["山形", 11, 3], ["宮城", 12, 3],
-    ["島根", 3, 4], ["鳥取", 4, 4], ["兵庫", 5, 4], ["京都", 6, 4], ["福井", 7, 4],
-    ["岐阜", 8, 4], ["長野", 9, 4], ["群馬", 10, 4], ["栃木", 11, 4], ["福島", 12, 4],
-    ["佐賀", 0, 5], ["福岡", 1, 5], ["山口", 2, 5], ["廣島", 3, 5], ["岡山", 4, 5],
-    ["大阪", 5, 5], ["奈良", 6, 5], ["滋賀", 7, 5], ["愛知", 8, 5], ["山梨", 9, 5],
-    ["埼玉", 10, 5], ["茨城", 11, 5],
-    ["長崎", 0, 6], ["熊本", 1, 6], ["大分", 2, 6], ["和歌山", 5, 6], ["三重", 7, 6],
-    ["靜岡", 8, 6], ["神奈川", 9, 6], ["東京", 10, 6], ["千葉", 11, 6],
-    ["鹿兒島", 1, 7], ["宮崎", 2, 7], ["愛媛", 3, 7], ["香川", 4, 7],
-    ["高知", 3, 8], ["德島", 4, 8],
-    ["沖繩", 0, 9],
+    ["北海道", 11, 0, 2, "Hokkaido", "北海道"],
+    ["青森", 12, 1, 0, "Aomori", "青森"], ["秋田", 11, 2, 0, "Akita", "秋田"], ["岩手", 12, 2, 0, "Iwate", "岩手"],
+    ["石川", 8, 3, 0, "Ishikawa", "石川"], ["富山", 9, 3, 0, "Toyama", "富山"], ["新潟", 10, 3, 0, "Niigata", "新潟"],
+    ["山形", 11, 3, 0, "Yamagata", "山形"], ["宮城", 12, 3, 0, "Miyagi", "宮城"],
+    ["島根", 3, 4, 0, "Shimane", "島根"], ["鳥取", 4, 4, 0, "Tottori", "鳥取"], ["兵庫", 5, 4, 0, "Hyogo", "兵庫"],
+    ["京都", 6, 4, 0, "Kyoto", "京都"], ["福井", 7, 4, 0, "Fukui", "福井"], ["岐阜", 8, 4, 0, "Gifu", "岐阜"],
+    ["長野", 9, 4, 0, "Nagano", "長野"], ["群馬", 10, 4, 0, "Gunma", "群馬"], ["栃木", 11, 4, 0, "Tochigi", "栃木"],
+    ["福島", 12, 4, 0, "Fukushima", "福島"],
+    ["佐賀", 0, 5, 0, "Saga", "佐賀"], ["福岡", 1, 5, 0, "Fukuoka", "福岡"], ["山口", 2, 5, 0, "Yamaguchi", "山口"],
+    ["廣島", 3, 5, 0, "Hiroshima", "広島"], ["岡山", 4, 5, 0, "Okayama", "岡山"], ["大阪", 5, 5, 0, "Osaka", "大阪"],
+    ["奈良", 6, 5, 0, "Nara", "奈良"], ["滋賀", 7, 5, 0, "Shiga", "滋賀"], ["愛知", 8, 5, 0, "Aichi", "愛知"],
+    ["山梨", 9, 5, 0, "Yamanashi", "山梨"], ["埼玉", 10, 5, 0, "Saitama", "埼玉"], ["茨城", 11, 5, 0, "Ibaraki", "茨城"],
+    ["長崎", 0, 6, 0, "Nagasaki", "長崎"], ["熊本", 1, 6, 0, "Kumamoto", "熊本"], ["大分", 2, 6, 0, "Oita", "大分"],
+    ["和歌山", 5, 6, 0, "Wakayama", "和歌山"], ["三重", 7, 6, 0, "Mie", "三重"], ["靜岡", 8, 6, 0, "Shizuoka", "静岡"],
+    ["神奈川", 9, 6, 0, "Kanagawa", "神奈川"], ["東京", 10, 6, 0, "Tokyo", "東京"], ["千葉", 11, 6, 0, "Chiba", "千葉"],
+    ["鹿兒島", 1, 7, 0, "Kagoshima", "鹿児島"], ["宮崎", 2, 7, 0, "Miyazaki", "宮崎"], ["愛媛", 3, 7, 0, "Ehime", "愛媛"],
+    ["香川", 4, 7, 0, "Kagawa", "香川"],
+    ["高知", 3, 8, 0, "Kochi", "高知"], ["德島", 4, 8, 0, "Tokushima", "徳島"],
+    ["沖繩", 0, 9, 0, "Okinawa", "沖縄"],
   ];
+  const PREF = Object.fromEntries(PREFS.map((p) => [p[0], p]));
+  const prefName = (zh) => (LANG === "en" ? PREF[zh][4] : LANG === "ja" ? PREF[zh][5] : zh);
 
-  // 格子太小時用兩個字（點下去會顯示全名）
+  // 格子太小時，長名字用兩個字（點下去會顯示全名）
   const SHORT = { "和歌山": "和歌", "神奈川": "神奈", "鹿兒島": "鹿兒" };
+  const SHORT_JA = { "和歌山": "和歌", "神奈川": "神奈", "鹿兒島": "鹿児" };
 
   // 日文、簡體寫法也認得
   const ALIAS = { "静岡": "靜岡", "広島": "廣島", "徳島": "德島", "鹿児島": "鹿兒島", "沖縄": "沖繩" };
 
-  const PREF_NAMES = new Set(PREFS.map((p) => p[0]));
-
   function normPref(s) {
     s = String(s || "").trim();
-    if (PREF_NAMES.has(s)) return s; // 已經是正確寫法（注意「京都」本身就以「都」結尾）
+    if (PREF[s]) return s; // 已經是正確寫法（注意「京都」本身就以「都」結尾）
     if (ALIAS[s]) return ALIAS[s];
-    const cut = s.replace(/[都道府縣県]$/, ""); // 東京都 → 東京、京都府 → 京都、沖縄県 → 沖縄
-    return PREF_NAMES.has(cut) ? cut : ALIAS[cut] || cut;
+    const cut = s.replace(/[都道府縣県]$/, ""); // 東京都 → 東京、京都府 → 京都、沖縄県 → 沖繩
+    return PREF[cut] ? cut : ALIAS[cut] || cut;
   }
 
   // 每個縣去過哪幾趟：{ 東京: [trip, trip, ...] }
@@ -97,337 +180,274 @@
     return v;
   }
 
-  const fmtYM = (d) => String(d || "").replace(/^(\d{4})-(\d{2}).*$/, "$1/$2");
+  // 旅程名稱：中文用自己寫的標題；英文 / 日文用去過的都道府縣
+  function tripTitle(trip) {
+    if (LANG === "zh") return trip.title || "";
+    const prefs = [...new Set((trip.prefs || []).map(normPref))].filter((p) => PREF[p]);
+    return prefs.map(prefName).join(LANG === "en" ? " · " : "・");
+  }
 
-  // ---------- 各分頁 ----------
+  // ---------- 各區塊 ----------
   const SECTIONS = {
-    anime: {
-      title: "動畫",
-      count: () => (D.anime || []).length,
-      unit: "部",
-      render(body) {
-        const list = (D.anime || []).slice().sort(favFirst);
-        if (!list.length) return body.append(empty());
-        const allFav = list.every((a) => a.fav);
-        const badge = { "看完": "done", "追番中": "watching", "想看": "want" };
-        const grid = el("div", "me-grid two");
-        if (allFav) body.append(favNote("以下都是我大推的動畫！"));
-        const draw = (f) => {
-          grid.textContent = "";
-          const shown = list.filter((a) => f === "全部" || (f === "大推" ? a.fav : a.status === f));
-          if (!shown.length) return grid.append(empty("這個分類還沒有"));
-          shown.forEach((a) => {
-            const c = el("div", "me-card me-item");
-            const t = el("div", "t");
-            if (a.fav && !allFav) t.append(el("span", "star", "★ "));
-            t.append(a.title || "");
-            c.append(t);
-            const meta = el("div", "meta");
-            if (a.status) meta.append(el("span", "me-badge " + (badge[a.status] || ""), a.status));
-            if (a.year) meta.append(el("span", "", a.year));
-            if (meta.childNodes.length) c.append(meta);
-            if (a.note) c.append(el("div", "note", a.note));
-            grid.append(c);
-          });
-        };
-        const statuses = ["追番中", "看完", "想看"].filter((st) => list.some((a) => a.status === st));
-        const opts = ["全部"];
-        if (!allFav && list.some((a) => a.fav)) opts.push("大推");
-        if (opts.length + statuses.length > 1) body.append(filterBar(opts.concat(statuses), draw));
-        body.append(grid);
-        draw("全部");
-      },
+
+    // 遊戲（關於我頁面的小卡）
+    games(body) {
+      const list = D.games || [];
+      if (!list.length) return body.append(empty());
+      const ul = el("ul", "me-list games");
+      list.forEach((g) => {
+        const li = el("li");
+        li.append(el("span", "name", nm(g.name)));
+        if (g.info) li.append(el("span", "info", nm(g.info)));
+        if (g.id) {
+          const b = el("button", "me-id", g.id);
+          b.type = "button";
+          b.dataset.copy = g.id;
+          b.dataset.label = nm(g.name);
+          li.append(b);
+        }
+        ul.append(li);
+      });
+      body.append(ul);
     },
 
-    singers: {
-      title: "音樂",
-      count: () => (D.singers || []).length,
-      unit: "位",
-      render(body) {
-        const list = (D.singers || []).slice().sort(favFirst);
-        if (!list.length) return body.append(empty());
-        const allFav = list.every((x) => x.fav);
-        const grid = el("div", "me-grid two");
-        if (allFav) body.append(favNote("以下都是我大推的歌手！"));
-        list.forEach((x) => {
-          const url = safeLink(x.link);
-          const c = el(url ? "a" : "div", "me-card me-item");
-          if (url) { c.href = url; c.target = "_blank"; c.rel = "noopener"; }
-          const t = el("div", "t");
-          if (x.fav && !allFav) t.append(el("span", "star", "★ "));
-          t.append(x.name || "");
-          c.append(t);
-          const meta = el("div", "meta");
-          if (x.song) meta.append(el("span", "", "推薦：" + x.song));
-          if (meta.childNodes.length) c.append(meta);
-          grid.append(c);
+    // 動畫（關於我頁面的小卡）
+    anime(body) {
+      const list = (D.anime || []).slice().sort(favFirst);
+      if (!list.length) return body.append(empty());
+      const allFav = list.every((a) => a.fav);
+      if (allFav) body.append(favNote(t().favAnime));
+      const ul = el("ul", "me-list");
+      list.forEach((a) => {
+        const li = el("li");
+        if (a.fav && !allFav) li.append(el("span", "star", "★ "));
+        li.append(nm(a.title));
+        ul.append(li);
+      });
+      body.append(ul);
+    },
+
+    // 音樂（關於我頁面的小卡）
+    singers(body) {
+      const list = (D.singers || []).slice().sort(favFirst);
+      if (!list.length) return body.append(empty());
+      const allFav = list.every((x) => x.fav);
+      if (allFav) body.append(favNote(t().favSingers));
+      const ul = el("ul", "me-list");
+      list.forEach((x) => {
+        const li = el("li");
+        if (x.fav && !allFav) li.append(el("span", "star", "★ "));
+        const url = safeLink(x.link);
+        if (url) {
+          const a = el("a", "", nm(x.name));
+          a.href = url; a.target = "_blank"; a.rel = "noopener";
+          li.append(a);
+        } else {
+          li.append(nm(x.name));
+        }
+        ul.append(li);
+      });
+      body.append(ul);
+    },
+
+    // 演唱會（關於我頁面的小卡）：依時間，還沒到的放最上面
+    concerts(body) {
+      const all = D.concerts || [];
+      if (!all.length) return body.append(empty());
+      const today = todayStr();
+      const next = all.filter((c) => String(c.date) >= today).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+      const past = all.filter((c) => String(c.date) < today).sort((a, b) => String(b.date).localeCompare(String(a.date)));
+
+      function group(title, list, upcoming) {
+        if (!list.length) return;
+        body.append(el("h4", "me-sub-h" + (upcoming ? " soon" : ""), `${title}・${list.length}`));
+        const ul = el("ul", "me-concerts");
+        list.forEach((c) => {
+          const li = el("li", upcoming ? "upcoming" : "");
+          li.append(el("span", "d", fmtDate(c.date)));
+          const main = el("span", "m");
+          main.append(el("span", "t", c.title || ""));
+          const sub = [nm(c.artist), nm(c.place)].filter(Boolean).join("・");
+          if (sub) main.append(el("span", "a", sub));
+          li.append(main);
+          ul.append(li);
         });
-        body.append(grid);
-      },
+        body.append(ul);
+      }
+
+      group(t().upcoming, next, true);
+      group(t().past, past, false);
     },
 
-    concerts: {
-      title: "演唱會",
-      count: () => (D.concerts || []).length,
-      unit: "場",
-      render(body) {
-        const all = D.concerts || [];
-        if (!all.length) return body.append(empty());
-        const today = todayStr();
-        const box = el("div");
+    // 日本足跡（獨立頁面）
+    japan(body) {
+      const visits = japanVisits();
+      const trips = (D.japan || []).length;
+      const narrow = window.innerWidth < 600;
+      let n = 0;
 
-        function timeline(list, upcoming) {
-          const frag = document.createDocumentFragment();
-          let year = null, ul = null;
-          list.forEach((c) => {
-            const y = String(c.date).slice(0, 4);
-            if (y !== year) {
-              year = y;
-              frag.append(el("div", "me-year", y));
-              ul = el("ul", "me-timeline");
-              frag.append(ul);
-            }
-            const li = el("li", upcoming ? "upcoming" : "");
-            const d = el("div", "d", String(c.date).replace(/-/g, "/"));
-            if (upcoming) { d.append(" "); d.append(el("span", "me-badge soon", "即將參加")); }
-            li.append(d, el("div", "t", c.title || ""));
-            const sub = [c.artist, c.place].filter(Boolean).join("・");
-            if (sub) li.append(el("div", "a", sub));
-            if (c.note) li.append(el("div", "note", c.note));
+      const top = el("div", "me-japan-top");
+      const num = el("div", "me-japan-num");
+      const right = el("div", "me-japan-right");
+      const bar = el("div", "me-bar");
+      const fill = el("i");
+      bar.append(fill);
+      right.append(el("div", "me-japan-goal", t().japanGoal(trips)), bar);
+      top.append(num, right);
+
+      const map = el("div", "me-map");
+      map.setAttribute("role", "list");
+      map.setAttribute("aria-label", t().mapLabel);
+      const detail = el("div", "me-card me-pref-detail");
+      detail.setAttribute("aria-live", "polite");
+      detail.append(el("p", "muted", t().tapPref));
+
+      PREFS.forEach(([zh, c, r, w]) => {
+        // 地圖格子：中文、日文顯示漢字；英文格子太小，顯示漢字，點下去顯示英文全名
+        const label = LANG === "ja" ? (narrow && SHORT_JA[zh]) || PREF[zh][5] : (narrow && SHORT[zh]) || zh;
+        const b = el("button", "me-pref" + (w ? " wide" : ""), label);
+        b.type = "button";
+        b.style.gridColumn = `${c + 1} / span ${w || 1}`;
+        b.style.gridRow = String(r + 1);
+        b.setAttribute("role", "listitem");
+        b.title = prefName(zh);
+        const list = visits[zh] || [];
+        if (list.length) {
+          n++;
+          b.classList.add("visited", list.length >= 5 ? "lv3" : list.length >= 2 ? "lv2" : "lv1");
+        }
+        b.setAttribute("aria-label", prefName(zh) + (list.length ? t().visited(list.length) : ""));
+        b.addEventListener("click", () => {
+          map.querySelectorAll(".selected").forEach((x) => x.classList.remove("selected"));
+          b.classList.add("selected");
+          detail.textContent = "";
+          const h = el("h4", "", prefName(zh));
+          if (list.length) h.append(el("span", "times", t().timesLong(list.length)));
+          detail.append(h);
+          if (!list.length) return detail.append(el("p", "muted", t().notYet));
+          const ul = el("ul", "me-trips");
+          list.slice().sort((a, b2) => String(b2.date).localeCompare(String(a.date))).forEach((trip) => {
+            const li = el("li");
+            li.append(el("span", "d", fmtYM(trip.date)), el("span", "t", tripTitle(trip)));
+            const spots = (trip.spots || []).filter(Boolean).map(nm);
+            if (spots.length) li.append(el("span", "s", spots.join(LANG === "en" ? ", " : "、")));
             ul.append(li);
           });
-          return frag;
-        }
-
-        const draw = (artist) => {
-          box.textContent = "";
-          const list = all.filter((c) => artist === "全部" || c.artist === artist);
-          const next = list.filter((c) => String(c.date) >= today).sort((a, b) => String(a.date).localeCompare(String(b.date)));
-          const past = list.filter((c) => String(c.date) < today).sort((a, b) => String(b.date).localeCompare(String(a.date)));
-          if (next.length) {
-            box.append(el("h4", "me-sub-h", `即將參加・${next.length} 場`));
-            box.append(timeline(next, true));
-          }
-          if (past.length) {
-            box.append(el("h4", "me-sub-h", `看過了・${past.length} 場`));
-            box.append(timeline(past, false));
-          }
-        };
-
-        // 依歌手篩選：場次多的排前面
-        const byArtist = {};
-        all.forEach((c) => { if (c.artist) byArtist[c.artist] = (byArtist[c.artist] || 0) + 1; });
-        const artists = Object.keys(byArtist).sort((a, b) => byArtist[b] - byArtist[a]);
-        if (artists.length > 1) body.append(filterBar(["全部", ...artists], draw));
-        body.append(box);
-        draw("全部");
-      },
-    },
-
-    japan: {
-      title: "日本足跡",
-      count: () => Object.keys(japanVisits()).filter((k) => PREFS.some((p) => p[0] === k)).length,
-      label: (n) => `${n} / 47`,
-      render(body) {
-        const visits = japanVisits();
-        const narrow = window.innerWidth < 600; // 手機格子小，長名字改用兩個字
-        const trips = (D.japan || []).length;
-        let n = 0;
-
-        const top = el("div", "me-japan-top");
-        const num = el("div", "me-japan-num");
-        const right = el("div", "me-japan-right");
-        const bar = el("div", "me-bar");
-        const fill = el("i");
-        bar.append(fill);
-        const goal = el("div", "me-japan-goal");
-        right.append(goal, bar);
-        top.append(num, right);
-
-        const map = el("div", "me-map");
-        map.setAttribute("role", "list");
-        map.setAttribute("aria-label", "日本都道府縣地圖");
-        const detail = el("div", "me-card me-pref-detail");
-        detail.setAttribute("aria-live", "polite");
-        detail.append(el("p", "muted", "點一個縣，看看去過幾次、去了哪裡"));
-
-        PREFS.forEach(([name, c, r, w]) => {
-          const b = el("button", "me-pref" + (w ? " wide" : ""), (narrow && SHORT[name]) || name);
-          b.type = "button";
-          b.style.gridColumn = `${c + 1} / span ${w || 1}`;
-          b.style.gridRow = String(r + 1);
-          b.setAttribute("role", "listitem");
-          const list = visits[name] || [];
-          if (list.length) {
-            n++;
-            b.classList.add("visited", list.length >= 5 ? "lv3" : list.length >= 2 ? "lv2" : "lv1");
-          }
-          b.setAttribute("aria-label", name + (list.length ? `（去過 ${list.length} 次）` : ""));
-          b.addEventListener("click", () => {
-            map.querySelectorAll(".selected").forEach((x) => x.classList.remove("selected"));
-            b.classList.add("selected");
-            detail.textContent = "";
-            const h = el("h4", "", name);
-            if (list.length) h.append(el("span", "times", `去過 ${list.length} 次`));
-            detail.append(h);
-            if (!list.length) return detail.append(el("p", "muted", "還沒去過，總有一天！"));
-            const ul = el("ul", "me-trips");
-            list.slice().sort((a, b) => String(b.date).localeCompare(String(a.date))).forEach((t) => {
-              const li = el("li");
-              li.append(el("span", "d", fmtYM(t.date)), el("span", "t", t.title || ""));
-              const spots = (t.spots || []).filter(Boolean);
-              if (spots.length) li.append(el("span", "s", spots.join("、")));
-              ul.append(li);
-            });
-            detail.append(ul);
-          });
-          map.append(b);
+          detail.append(ul);
         });
+        map.append(b);
+      });
 
-        num.textContent = String(n);
-        num.append(el("small", "", " / 47"));
-        goal.textContent = trips ? `去了 ${trips} 次日本・目標踏遍 47 都道府縣` : "目標：踏遍日本 47 個都道府縣";
-        body.append(top, map);
-        const legend = el("div", "me-legend");
-        legend.append(el("span", "v1", "1 次"), el("span", "v2", "2–4 次"), el("span", "v3", "5 次以上"), el("span", "", "還沒去"));
-        body.append(legend, detail);
-        requestAnimationFrame(() => requestAnimationFrame(() => { fill.style.width = (n / 47 * 100).toFixed(1) + "%"; }));
-      },
+      num.textContent = String(n);
+      num.append(el("small", "", " / 47"));
+      body.append(top, map);
+      const legend = el("div", "me-legend");
+      const lv = t().lv;
+      legend.append(el("span", "v1", lv[0]), el("span", "v2", lv[1]), el("span", "v3", lv[2]), el("span", "", lv[3]));
+      body.append(legend, detail);
+      requestAnimationFrame(() => requestAnimationFrame(() => { fill.style.width = (n / 47 * 100).toFixed(1) + "%"; }));
     },
 
-    food: {
-      title: "美食",
-      count: () => (D.food || []).length,
-      unit: "間",
-      render(body) {
-        const list = D.food || [];
-        if (!list.length) return body.append(empty());
-        const grid = el("div", "me-grid");
-        const draw = (area) => {
-          grid.textContent = "";
-          list.filter((f) => area === "全部" || f.area === area).forEach((f) => {
-            const c = el("div", "me-card me-item");
-            c.append(el("div", "t", f.name || ""));
-            const meta = [f.area, f.type].filter(Boolean).join("・");
-            if (meta) c.append(el("div", "meta", meta));
-            if (f.dish) c.append(el("div", "note", "推薦：" + f.dish));
-            if (f.note) c.append(el("div", "meta", f.note));
-            const url = safeLink(f.map);
-            if (url) c.append(linkEl(url, "Google 地圖 ›"));
-            grid.append(c);
-          });
-        };
-        const areas = [...new Set(list.map((f) => f.area).filter(Boolean))];
-        if (areas.length > 1) body.append(filterBar(["全部", ...areas], draw));
-        body.append(grid);
-        draw("全部");
-      },
-    },
+    // 推薦信箱（獨立頁面）
+    mailbox(body) {
+      const L = t();
+      const M = D.mailbox || {};
+      const ready = /^https:\/\/docs\.google\.com\/forms\//.test(M.formAction || "") && M.entryType && M.entryContent;
 
-    mailbox: {
-      title: "推薦信箱",
-      label: () => "匿名也可以",
-      render(body) {
-        const M = D.mailbox || {};
-        const ready = /^https:\/\/docs\.google\.com\/forms\//.test(M.formAction || "") && M.entryType && M.entryContent;
+      const form = el("form", "me-mail");
+      form.noValidate = true;
+      const intro = el("p", "intro");
+      intro.append(L.mailIntro[0], el("br"), L.mailIntro[1]);
 
-        const form = el("form", "me-mail");
-        form.noValidate = true;
-        const intro = el("p", "intro");
-        intro.append("推薦我好看的動畫、好聽的歌，或是有什麼想對我說的話，都可以丟進來！", el("br"), "名字可以不填，不填就是匿名。");
+      // 送到 Google 表單的值固定用中文，表單那邊才對得上
+      const types = el("fieldset", "me-types");
+      Object.keys(L.mailTypes).forEach((v, i) => {
+        const lab = el("label");
+        const r = el("input");
+        r.type = "radio"; r.name = "me-type"; r.value = v; r.checked = i === 0;
+        lab.append(r, L.mailTypes[v]);
+        types.append(lab);
+      });
 
-        const types = el("fieldset", "me-types");
-        const hints = { "推薦動畫": "動畫名稱、為什麼推薦", "推薦歌曲": "歌名、歌手、為什麼推薦", "想說的話": "想對君君說的話" };
-        Object.keys(hints).forEach((t, i) => {
-          const lab = el("label");
-          const r = el("input");
-          r.type = "radio"; r.name = "me-type"; r.value = t; r.checked = i === 0;
-          lab.append(r, t);
-          types.append(lab);
-        });
+      const f1 = el("label", "me-field");
+      const hint = el("span", "", L.mailHints["推薦動畫"]);
+      const ta = el("textarea");
+      ta.maxLength = 1000;
+      f1.append(hint, ta);
 
-        const f1 = el("label", "me-field");
-        const hint = el("span", "", hints["推薦動畫"]);
-        const ta = el("textarea");
-        ta.maxLength = 1000;
-        f1.append(hint, ta);
+      const f2 = el("label", "me-field");
+      const nmInput = el("input");
+      nmInput.maxLength = 50;
+      nmInput.autocomplete = "nickname";
+      f2.append(el("span", "", L.mailName), nmInput);
 
-        const f2 = el("label", "me-field");
-        const nm = el("input");
-        nm.maxLength = 50;
-        nm.autocomplete = "nickname";
-        f2.append(el("span", "", "你的名字（選填，不填就是匿名）"), nm);
+      const send = el("button", "me-send", L.send);
+      send.type = "submit";
+      const status = el("p", "me-status");
+      status.setAttribute("role", "status");
 
-        const send = el("button", "me-send", "送出");
-        send.type = "submit";
-        const status = el("p", "me-status");
-        status.setAttribute("role", "status");
+      form.append(intro, types, f1, f2, send, status);
+      body.append(form);
 
-        form.append(intro, types, f1, f2, send, status);
-        body.append(form);
+      types.addEventListener("change", (e) => { hint.textContent = L.mailHints[e.target.value] || ""; });
 
-        types.addEventListener("change", (e) => { hint.textContent = hints[e.target.value] || "內容"; });
+      if (!ready) {
+        send.disabled = true;
+        status.textContent = L.notReady;
+        return;
+      }
 
-        if (!ready) {
-          send.disabled = true;
-          status.textContent = "信箱準備中，很快就會開放！";
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const content = ta.value.trim();
+        if (!content) {
+          status.className = "me-status err";
+          status.textContent = L.emptyContent;
+          ta.focus();
           return;
         }
-
-        form.addEventListener("submit", async (e) => {
-          e.preventDefault();
-          const content = ta.value.trim();
-          if (!content) {
-            status.className = "me-status err";
-            status.textContent = "內容還是空的喔";
-            ta.focus();
-            return;
-          }
-          const data = new URLSearchParams();
-          data.set(M.entryType, form.querySelector("input[name=me-type]:checked").value);
-          data.set(M.entryContent, content);
-          if (M.entryName) data.set(M.entryName, nm.value.trim());
-          send.disabled = true;
-          status.className = "me-status";
-          status.textContent = "送出中…";
-          try {
-            // Google 表單不回傳結果（no-cors），沒有網路錯誤就當作成功
-            await fetch(M.formAction, { method: "POST", mode: "no-cors", body: data });
-            status.className = "me-status ok";
-            status.textContent = "收到了，謝謝你！";
-            ta.value = "";
-          } catch (err) {
-            status.className = "me-status err";
-            status.textContent = "送出失敗，請稍後再試一次";
-          } finally {
-            send.disabled = false;
-          }
-        });
-      },
+        const data = new URLSearchParams();
+        data.set(M.entryType, form.querySelector("input[name=me-type]:checked").value);
+        data.set(M.entryContent, content);
+        if (M.entryName) data.set(M.entryName, nmInput.value.trim());
+        send.disabled = true;
+        status.className = "me-status";
+        status.textContent = L.sending;
+        try {
+          // Google 表單不回傳結果（no-cors），沒有網路錯誤就當作成功
+          await fetch(M.formAction, { method: "POST", mode: "no-cors", body: data });
+          status.className = "me-status ok";
+          status.textContent = L.sent;
+          ta.value = "";
+        } catch (err) {
+          status.className = "me-status err";
+          status.textContent = L.failed;
+        } finally {
+          send.disabled = false;
+        }
+      });
     },
   };
 
-  // ---------- 畫進頁面 ----------
-  // 首頁上的 <div data-me="anime"></div> 會被填入對應內容
-  document.querySelectorAll("[data-me]").forEach((box) => {
-    const sec = SECTIONS[box.dataset.me];
-    if (sec) sec.render(box);
-  });
+  // ---------- 對外：畫出所有區塊（切換語言時重畫） ----------
+  function render(lang) {
+    LANG = T[lang] ? lang : "zh";
+    document.querySelectorAll("[data-me]").forEach((box) => {
+      const fn = SECTIONS[box.dataset.me];
+      if (!fn) return;
+      box.textContent = "";
+      fn(box);
+    });
+  }
 
-  // 數字：<span data-me-count="anime"></span> 會顯示「13 部」之類，沒資料顯示「整理中」
-  document.querySelectorAll("[data-me-count]").forEach((span) => {
-    const sec = SECTIONS[span.dataset.meCount];
-    if (!sec) return;
-    const n = sec.count ? sec.count() : 0;
-    span.textContent = sec.label ? sec.label(n) : n ? `${n} ${sec.unit}` : "整理中";
-  });
-
-  // 給首頁「快速數字」用
-  window.ME_STATS = {
-    anime: (D.anime || []).length,
-    singers: (D.singers || []).length,
-    concerts: (D.concerts || []).length,
-    trips: (D.japan || []).length,
-    prefs: SECTIONS.japan.count(),
+  window.ME = {
+    render,
+    stats: () => ({
+      anime: (D.anime || []).length,
+      singers: (D.singers || []).length,
+      concerts: (D.concerts || []).length,
+      trips: (D.japan || []).length,
+      prefs: Object.keys(japanVisits()).filter((k) => PREF[k]).length,
+    }),
   };
 })();
