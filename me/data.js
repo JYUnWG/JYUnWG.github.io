@@ -18,6 +18,19 @@ window.ME_DATA = {
      { title: "動畫名稱", year: "2024", status: "看完", fav: true, note: "一句心得" },
   */
   anime: [
+    { title: "魔法少女小圓", fav: true },
+    { title: "進擊的巨人", fav: true },
+    { title: "無職轉生", fav: true },
+    { title: "Re:從零開始的異世界生活", fav: true },
+    { title: "關於我轉生變成史萊姆這檔事", fav: true },
+    { title: "搖曳露營△", fav: true },
+    { title: "夏目友人帳", fav: true },
+    { title: "貓與龍", fav: true },
+    { title: "相反的你與我", fav: true },
+    { title: "葬送的芙莉蓮", fav: true },
+    { title: "Fate/strange Fake", fav: true },
+    { title: "鋼之煉金術師", fav: true },
+    { title: "獵人", fav: true },
   ],
 
   /* ---------- 喜歡的歌手 ----------
@@ -30,6 +43,15 @@ window.ME_DATA = {
      { name: "歌手名稱", fav: true, song: "推薦的歌", link: "" },
   */
   singers: [
+    { name: "ずっと真夜中でいいのに。", fav: true },
+    { name: "優里", fav: true },
+    { name: "米津玄師", fav: true },
+    { name: "ILLIT", fav: true },
+    { name: "ヨルシカ", fav: true },
+    { name: "LiSA", fav: true },
+    { name: "澤野弘之", fav: true },
+    { name: "梶浦由記", fav: true },
+    { name: "BanG Dream!", fav: true },
   ],
 
   /* ---------- 看過的演唱會 ----------
@@ -43,6 +65,19 @@ window.ME_DATA = {
      { date: "2025-05-17", title: "演唱會名稱", artist: "歌手", place: "台北", note: "" },
   */
   concerts: [
+    { date: "2026-05-16", title: "INTENSE II坐・ZOMBIE CRAB LABO（TAIPEI）", artist: "ずっと真夜中でいいのに。", place: "台北" },
+    { date: "2026-05-17", title: "INTENSE II坐・ZOMBIE CRAB LABO（TAIPEI）", artist: "ずっと真夜中でいいのに。", place: "台北" },
+    { date: "2026-06-03", title: "INTENSE II坐・ZOMBIE CRAB LABO（横浜）", artist: "ずっと真夜中でいいのに。", place: "橫濱" },
+    { date: "2026-10-11", title: "「文禍伝雷」奈良・平城京", artist: "ずっと真夜中でいいのに。", place: "奈良" },
+    { date: "2027-05-12", title: "ZUTOMAYO Hall Tour 2027「アピクラ電機」", artist: "ずっと真夜中でいいのに。", place: "" },
+    { date: "2026-04-11", title: "BanG Dream! Special LIVE in TAIPEI", artist: "BanG Dream!", place: "台北" },
+    { date: "2026-06-16", title: "LiSA－LiVE is Smile Always～15～ in Taipei", artist: "LiSA", place: "台北" },
+    { date: "2026-08-31", title: "Official髭男dism 2026 亞洲巡迴演唱會", artist: "Official髭男dism", place: "" },
+    { date: "2026-12-27", title: "KENSHI YONEZU 2026-2027 WORLD TOUR / GHOST", artist: "米津玄師", place: "" },
+    { date: "2027-01-09", title: "YOASOBI ASIA 10-CITY DOME IN TAIPEI", artist: "YOASOBI", place: "台北" },
+    { date: "2025-10-23", title: "進擊的巨人音樂會－Beyond the Walls 世界巡演", artist: "進擊的巨人", place: "" },
+    { date: "2026-11-02", title: "UNDERTALE：The Determination Symphony", artist: "UNDERTALE", place: "" },
+    { date: "2027-02-20", title: "NieR:Orchestra Concert 12026 [YoRHa]", artist: "NieR", place: "" },
   ],
 
   /* ---------- 日本旅行（一趟一行） ----------
