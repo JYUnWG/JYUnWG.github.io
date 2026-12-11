@@ -15,7 +15,7 @@
       title: "君君(Jyun) 傳送門",
       name: "君君",
       "menu.about": "關於我", "menu.works": "委託作品", "menu.mailbox": "悄悄話",
-      "sec.intro": "介紹", "sec.interests": "興趣", "sec.friends": "一起玩！加好友",
+      "sec.intro": "介紹", "sec.shift": "出沒時間", "sec.interests": "興趣", "sec.friends": "一起玩！加好友",
       "card.games": "遊戲", "card.anime": "動畫", "card.singers": "音樂", "card.concerts": "演唱會", "card.japan": "日本足跡",
       "info.nick": "暱稱", "info.nickV": "君君・ｗ君",
       "info.sona": "獸設", "info.sonaV": "胖胖的白虎",
@@ -33,7 +33,7 @@
       title: "JYUN (君君) · Links & more",
       name: "JYUN",
       "menu.about": "About me", "menu.works": "Commissions", "menu.mailbox": "Whispers",
-      "sec.intro": "Intro", "sec.interests": "Interests", "sec.friends": "Let's play! Add me",
+      "sec.intro": "Intro", "sec.shift": "When I'm around", "sec.interests": "Interests", "sec.friends": "Let's play! Add me",
       "card.games": "Games", "card.anime": "Anime", "card.singers": "Music", "card.concerts": "Concerts", "card.japan": "Japan travels",
       "info.nick": "Nickname", "info.nickV": "JYUN (君君) / W君",
       "info.sona": "Fursona", "info.sonaV": "Chubby white tiger",
@@ -51,7 +51,7 @@
       title: "君君（JYUN）のページ",
       name: "君君",
       "menu.about": "自己紹介", "menu.works": "依頼イラスト", "menu.mailbox": "ないしょ話",
-      "sec.intro": "紹介", "sec.interests": "好きなもの", "sec.friends": "一緒に遊ぼう！フレンド追加",
+      "sec.intro": "紹介", "sec.shift": "出没時間", "sec.interests": "好きなもの", "sec.friends": "一緒に遊ぼう！フレンド追加",
       "card.games": "ゲーム", "card.anime": "アニメ", "card.singers": "音楽", "card.concerts": "ライブ", "card.japan": "日本の足あと",
       "info.nick": "ニックネーム", "info.nickV": "君君・ｗ君",
       "info.sona": "ケモノ設定", "info.sonaV": "ぽっちゃり白虎",
@@ -136,6 +136,14 @@
   }
 
   window.addEventListener("hashchange", () => show(location.hash.slice(1), true));
+
+  // 小資料卡的「出沒時間」點下去，捲到下面的輪班日曆
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest(".shift-link");
+    if (!a) return;
+    e.preventDefault();
+    $("shift").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
 
   // ================================================================
   // 委託作品：格子＋浮動大圖

@@ -290,3 +290,36 @@ a.me-item:hover { border-color: rgba(255, 255, 255, .2); background: rgba(255, 2
 .me-concerts li.upcoming .d { color: #fbbf24; }
 
 .i-card .me-fav-note { margin: -4px 0 8px; font-size: 12px; }
+
+
+/* ---------- 出沒時間（輪班） ---------- */
+/* 三班的顏色：s0 中班、s1 夜班、s2 早班（照 data.js 的 cycle 順序） */
+.me-shift-now { margin: 0 0 4px; font-size: 17px; color: #e2e8f0; }
+.me-shift-now strong { color: #fff; white-space: nowrap; }
+.me-shift-now strong.s0 { color: #fbbf24; }
+.me-shift-now strong.s1 { color: #a5b4fc; }
+.me-shift-now strong.s2 { color: #7dd3fc; }
+.me-shift-sub { margin: 0 0 14px; font-size: 13px; color: var(--muted); }
+
+.me-cal { display: grid; gap: 4px; max-width: 520px; }
+.me-cal-row { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.me-cal-row.head span { text-align: center; font-size: 11px; color: var(--muted); }
+
+.me-cal .day {
+  display: grid;
+  place-items: center;
+  height: 30px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: #e2e8f0;
+}
+
+.me-cal .day.s0, .me-shift-legend .s0 i { background: rgba(251, 191, 36, .22); }
+.me-cal .day.s1, .me-shift-legend .s1 i { background: rgba(129, 140, 248, .26); }
+.me-cal .day.s2, .me-shift-legend .s2 i { background: rgba(56, 189, 248, .22); }
+.me-cal .day.today { outline: 2px solid #fff; outline-offset: -2px; font-weight: 800; }
+
+.me-shift-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 12px; font-size: 12px; color: #cbd5e1; }
+.me-shift-legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.me-shift-note { margin: 6px 0 0; font-size: 12px; color: var(--muted); }
