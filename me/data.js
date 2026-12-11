@@ -207,14 +207,14 @@ window.ME_DATA = {
     "壽司": { en: "Sushi", ja: "寿司" },
   },
 
-  /* ---------- 推薦信箱（Google 表單） ----------
-     建好 Google 表單後，把網址和欄位代號填在這裡，信箱就會開放。
-     沒填的時候，網頁會顯示「信箱準備中」。
+  /* ---------- 悄悄話（匿名信箱，送到 Google 表單） ----------
+     表單網址和欄位代號；清空的話網頁會顯示「信箱準備中」。
   */
   mailbox: {
-    formAction: "",   // 例如 "https://docs.google.com/forms/d/e/xxxxx/formResponse"
-    entryType: "",    // 「類型」欄位，例如 "entry.123456"
-    entryContent: "", // 「內容」欄位
-    entryName: "",    // 「名字」欄位（沒填名字就是匿名）
+    // Google 表單「悄悄話」：回覆只有網站主人看得到；表單設定為不收集 Email、不需登入
+    formAction: "https://docs.google.com/forms/d/e/1FAIpQLSdAErfH7Ein_DZBB1v0qAcSSKi5batg1W6KUpiN17UtB2TDkg/formResponse",
+    entryType: "entry.625064764",     // 「類型」：推薦動畫／推薦歌曲／悄悄話（選項文字要和表單一字不差）
+    entryContent: "entry.1939847251", // 「內容」
+    entryName: "entry.1668018974",    // 「名字」（選填，沒填就是匿名）
   },
 };
