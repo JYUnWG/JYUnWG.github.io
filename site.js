@@ -65,6 +65,11 @@
   };
 
   const HTML_LANG = { zh: "zh-Hant", en: "en", ja: "ja" };
+
+  const FOOT = { zh: "5aSi5oOz77ya6IiH5L2g5pOB5pyJ5oiR5YCR55qE5a62", en: "RHJlYW06IGEgaG9tZSBvZiBvdXIgb3duLCB3aXRoIHlvdQ==", ja: "5aSi77ya44GC44Gq44Gf44Go44CB44G144Gf44KK44Gu5a6244KS5oyB44Gk44GT44Go" };
+  const decodeFoot = (v) => {
+    try { return new TextDecoder().decode(Uint8Array.from(atob(v), (c) => c.charCodeAt(0))); } catch (e) { return ""; }
+  };
   const NAMES = (window.ME_DATA && window.ME_DATA.names) || {};
   let lang = "zh";
   const L = () => UI[lang];
@@ -92,6 +97,9 @@
     document.querySelectorAll("[data-lang-block]").forEach((el) => { el.hidden = el.dataset.langBlock !== lang; });
 
     document.querySelectorAll(".lang button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
+
+    const foot = $("sonaFoot");
+    if (foot) foot.textContent = decodeFoot(FOOT[lang]);
 
     if (window.ME) window.ME.render(lang);
     drawWorks();

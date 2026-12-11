@@ -344,6 +344,17 @@ button { font: inherit; }
 .sona-by a { color: #7dd3fc; text-decoration: none; }
 .sona-by a:hover { text-decoration: underline; }
 .sona-by + .sona-hint { margin-top: 2px; }
+.sona-foot {
+  margin: 4px 0 0;
+  padding: 8px 4px;
+  color: transparent;
+  font-size: 13px;
+  text-align: center;
+  cursor: text;
+}
+
+.sona-foot::selection { color: #fda4af; background: rgba(253, 164, 175, .18); }
+
 .sona-hint { margin: 6px 0 0; font-size: 11px; color: var(--muted); text-align: center; }
 
 /* 右邊的小資料卡 */
@@ -678,6 +689,7 @@ button { font: inherit; }
   .intro-side { display: contents; }
   .info-card { order: -1; }
   .sona-card { order: 1; }
+  .sona-foot { order: 2; }
   .about-box { padding: 2px 14px 16px; }
   .about-content { font-size: 15px; }
 
