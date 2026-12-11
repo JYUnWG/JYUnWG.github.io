@@ -148,7 +148,7 @@ window.ME_DATA = {
     "Re:從零開始的異世界生活": { en: "Re:ZERO -Starting Life in Another World-", ja: "Re:ゼロから始める異世界生活" },
     "關於我轉生變成史萊姆這檔事": { en: "That Time I Got Reincarnated as a Slime", ja: "転生したらスライムだった件" },
     "搖曳露營△": { en: "Laid-Back Camp", ja: "ゆるキャン△" },
-    "貓與龍": { en: "Cat and Dragon", ja: "猫と竜" },
+    "貓與龍": { en: "The Cat and the Dragon", ja: "猫と竜" },
     "相反的你與我": { en: "You and I Are Polar Opposites", ja: "相反な君と僕" },
     "葬送的芙莉蓮": { en: "Frieren: Beyond Journey's End", ja: "葬送のフリーレン" },
     "獵人": { en: "Hunter x Hunter", ja: "HUNTER×HUNTER" },
