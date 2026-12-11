@@ -39,12 +39,7 @@
       sending: "送出中…",
       sent: "收到了，謝謝你！",
       failed: "送出失敗，請稍後再試一次",
-      shiftNow: (n, t) => ["我現在是", n, "，上班時間：", t],
-      shiftNext: (d, n) => `${d} 起換${n}`,
       shiftShort: (n, t) => `${n} ${t}`,
-      weekdays: ["一", "二", "三", "四", "五", "六", "日"],
-      today: "今天",
-      rotate: "每兩週換一班，六週一輪",
     },
     en: {
       empty: "Coming soon",
@@ -72,12 +67,7 @@
       sending: "Sending…",
       sent: "Got it, thank you!",
       failed: "Couldn't send. Please try again later.",
-      shiftNow: (n, t) => ["I'm on the ", n, " right now — working ", t],
-      shiftNext: (d, n) => `Switching to the ${n} on ${d}`,
       shiftShort: (n, t) => `${n[0].toUpperCase() + n.slice(1)}, ${t}`,
-      weekdays: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
-      today: "Today",
-      rotate: "Shifts change every 2 weeks (6-week cycle)",
     },
     ja: {
       empty: "準備中です",
@@ -95,9 +85,9 @@
       notYet: "まだ行ったことがありません。いつか必ず！",
       mapLabel: "日本の都道府県マップ",
       visited: (n) => `（${n} 回訪問）`,
-      mailIntro: ["おすすめのアニメや曲、こっそり伝えたいことがあれば気軽にどうぞ！", "名前は空欄でもOK。空欄なら匿名になります。メッセージは君君だけが読めます。"],
+      mailIntro: ["おすすめのアニメや曲、こっそり伝えたいことがあれば気軽にどうぞ！", "名前は空欄でもOK。空欄なら匿名になります。メッセージはジュンだけが読めます。"],
       mailTypes: { "推薦動畫": "アニメ", "推薦歌曲": "曲", "悄悄話": "ないしょ話" },
-      mailHints: { "推薦動畫": "アニメのタイトルとおすすめ理由", "推薦歌曲": "曲名・アーティスト・おすすめ理由", "悄悄話": "君君にこっそり伝えたいこと" },
+      mailHints: { "推薦動畫": "アニメのタイトルとおすすめ理由", "推薦歌曲": "曲名・アーティスト・おすすめ理由", "悄悄話": "ジュンにこっそり伝えたいこと" },
       mailName: "お名前（任意・空欄なら匿名）",
       send: "送信",
       notReady: "メールボックスはまもなくオープンします！",
@@ -105,12 +95,7 @@
       sending: "送信中…",
       sent: "届きました、ありがとう！",
       failed: "送信できませんでした。また後で試してください。",
-      shiftNow: (n, t) => ["今は", n, "です。勤務時間：", t],
-      shiftNext: (d, n) => `${d}から${n}`,
       shiftShort: (n, t) => `${n} ${t}`,
-      weekdays: ["月", "火", "水", "木", "金", "土", "日"],
-      today: "今日",
-      rotate: "2週間ごとにシフト交代・6週間で一巡",
     },
   };
   const t = () => T[LANG] || T.zh;
@@ -214,8 +199,6 @@
 
   const DAY = 86400000;
   const toUTC = (ymd) => { const [y, m, d] = ymd.split("-").map(Number); return Date.UTC(y, m - 1, d); };
-  const fromUTC = (ms) => new Date(ms).toISOString().slice(0, 10);
-  const md = (ymd) => `${Number(ymd.slice(5, 7))}/${Number(ymd.slice(8, 10))}`;
 
   // 某一天是第幾班（回傳 cycle 裡的 index）
   function shiftIndexOn(ymd) {
@@ -224,16 +207,6 @@
     const block = Math.floor(days / (S.weeks * 7));
     const n = S.cycle.length;
     return ((block % n) + n) % n;
-  }
-
-  // 目前這一班從哪天開始、到哪天
-  function currentBlock() {
-    const S = D.shifts;
-    const today = taipeiToday();
-    const len = S.weeks * 7;
-    const days = Math.round((toUTC(today) - toUTC(S.start)) / DAY);
-    const startMs = toUTC(S.start) + Math.floor(days / len) * len * DAY;
-    return { today, start: fromUTC(startMs), end: fromUTC(startMs + (len - 1) * DAY), next: fromUTC(startMs + len * DAY) };
   }
 
   const shiftName = (i) => nm(D.shifts.cycle[i].name);
@@ -246,56 +219,6 @@
       if (!D.shifts) return body.append("—");
       const i = shiftIndexOn(taipeiToday());
       body.append(t().shiftShort(shiftName(i), D.shifts.cycle[i].time));
-    },
-
-    // 出沒時間：現在是哪一班＋六週日曆
-    shift(body) {
-      const S = D.shifts;
-      if (!S) return body.append(empty());
-      const L = t();
-      const b = currentBlock();
-      const i = shiftIndexOn(b.today);
-      const cur = S.cycle[i];
-
-      const now = el("p", "me-shift-now");
-      const parts = L.shiftNow(shiftName(i), cur.time);
-      now.append(parts[0], el("strong", "s" + i, parts[1]), parts[2], el("strong", "", parts[3]));
-      body.append(now);
-
-      const sub = el("p", "me-shift-sub");
-      sub.append(`${md(b.start)}–${md(b.end)}・`, L.shiftNext(md(b.next), shiftName(shiftIndexOn(b.next))));
-      body.append(sub);
-
-      // 六週日曆：從這一班的第一天（星期一）開始
-      const cal = el("div", "me-cal");
-      cal.setAttribute("role", "table");
-      const head = el("div", "me-cal-row head");
-      L.weekdays.forEach((w) => head.append(el("span", "", w)));
-      cal.append(head);
-      const startMs = toUTC(b.start);
-      for (let w = 0; w < S.weeks * S.cycle.length; w++) {
-        const row = el("div", "me-cal-row");
-        for (let d = 0; d < 7; d++) {
-          const ymd = fromUTC(startMs + (w * 7 + d) * DAY);
-          const k = shiftIndexOn(ymd);
-          const cell = el("span", "day s" + k);
-          const day = Number(ymd.slice(8, 10));
-          cell.textContent = day === 1 || (w === 0 && d === 0) ? md(ymd) : String(day);
-          cell.title = `${md(ymd)} ${shiftName(k)} ${S.cycle[k].time}`;
-          if (ymd === b.today) { cell.classList.add("today"); cell.setAttribute("aria-current", "date"); }
-          row.append(cell);
-        }
-        cal.append(row);
-      }
-      body.append(cal);
-
-      const legend = el("div", "me-shift-legend");
-      S.cycle.forEach((c, k) => {
-        const it = el("span", "s" + k);
-        it.append(el("i"), `${shiftName(k)} ${c.time}`);
-        legend.append(it);
-      });
-      body.append(legend, el("p", "me-shift-note", L.rotate));
     },
 
     // 遊戲（關於我頁面的小卡）
