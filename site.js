@@ -18,7 +18,7 @@
       "sec.intro": "介紹", "card.sona": "獸設", "sona.hint": "點圖看全圖", "sona.by": "作者：", "sec.interests": "興趣", "sec.friends": "一起玩！加好友",
       "card.games": "遊戲", "card.anime": "動畫", "card.singers": "音樂", "card.concerts": "演唱會", "card.japan": "日本足跡",
       "info.nick": "暱稱", "info.nickV": "君君・ｗ君",
-      "info.hours": "出沒時間", "info.hoursV": "輪班，不太固定",
+      "info.hours": "今天上班時間",
       "info.goal": "目標", "info.goalV": "踏遍日本 47 都道府縣",
       "friend.steam": "Steam 好友代碼",
       "friend.hint": "點圖示直接加好友・點 ID 可以複製",
@@ -35,7 +35,7 @@
       "sec.intro": "Intro", "card.sona": "Fursona ref", "sona.hint": "Tap to view full size", "sona.by": "Art by ", "sec.interests": "Interests", "sec.friends": "Let's play! Add me",
       "card.games": "Games", "card.anime": "Anime", "card.singers": "Music", "card.concerts": "Concerts", "card.japan": "Japan travels",
       "info.nick": "Nickname", "info.nickV": "JYUN",
-      "info.hours": "Online", "info.hoursV": "Shift work, irregular",
+      "info.hours": "Today's shift",
       "info.goal": "Goal", "info.goalV": "All 47 prefectures of Japan",
       "friend.steam": "Steam friend code",
       "friend.hint": "Tap an icon to add me・Tap an ID to copy",
@@ -52,7 +52,7 @@
       "sec.intro": "紹介", "card.sona": "ケモノ設定", "sona.hint": "タップで全体を表示", "sona.by": "作者：", "sec.interests": "好きなもの", "sec.friends": "一緒に遊ぼう！フレンド追加",
       "card.games": "ゲーム", "card.anime": "アニメ", "card.singers": "音楽", "card.concerts": "ライブ", "card.japan": "日本の足あと",
       "info.nick": "ニックネーム", "info.nickV": "ジュン",
-      "info.hours": "出没時間", "info.hoursV": "シフト勤務で不定期",
+      "info.hours": "今日の勤務時間",
       "info.goal": "目標", "info.goalV": "47都道府県制覇",
       "friend.steam": "Steam フレンドコード",
       "friend.hint": "アイコンでフレンド追加・IDタップでコピー",
@@ -65,6 +65,11 @@
   };
 
   const HTML_LANG = { zh: "zh-Hant", en: "en", ja: "ja" };
+
+  const FOOT = { zh: "5aSi5oOz77ya6IiH5L2g5pOB5pyJ5oiR5YCR55qE5a62", en: "RHJlYW06IGEgaG9tZSBvZiBvdXIgb3duLCB3aXRoIHlvdQ==", ja: "5aSi77ya44GC44Gq44Gf44Go44CB44G144Gf44KK44Gu5a6244KS5oyB44Gk44GT44Go" };
+  const decodeFoot = (v) => {
+    try { return new TextDecoder().decode(Uint8Array.from(atob(v), (c) => c.charCodeAt(0))); } catch (e) { return ""; }
+  };
   const NAMES = (window.ME_DATA && window.ME_DATA.names) || {};
   let lang = "zh";
   const L = () => UI[lang];
@@ -92,6 +97,9 @@
     document.querySelectorAll("[data-lang-block]").forEach((el) => { el.hidden = el.dataset.langBlock !== lang; });
 
     document.querySelectorAll(".lang button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
+
+    const foot = $("sonaFoot");
+    if (foot) foot.textContent = decodeFoot(FOOT[lang]);
 
     if (window.ME) window.ME.render(lang);
     drawWorks();

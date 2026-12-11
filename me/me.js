@@ -39,7 +39,7 @@
       sending: "送出中…",
       sent: "收到了，謝謝你！",
       failed: "送出失敗，請稍後再試一次",
-      shiftShort: (n, t) => `${n} ${t}`,
+      shiftShort: (n, t) => t, // 只顯示時間，不寫班別
     },
     en: {
       empty: "Coming soon",
@@ -67,7 +67,7 @@
       sending: "Sending…",
       sent: "Got it, thank you!",
       failed: "Couldn't send. Please try again later.",
-      shiftShort: (n, t) => `${n[0].toUpperCase() + n.slice(1)}, ${t}`,
+      shiftShort: (n, t) => t, // 只顯示時間，不寫班別
     },
     ja: {
       empty: "準備中です",
@@ -95,7 +95,7 @@
       sending: "送信中…",
       sent: "届きました、ありがとう！",
       failed: "送信できませんでした。また後で試してください。",
-      shiftShort: (n, t) => `${n} ${t}`,
+      shiftShort: (n, t) => t, // 只顯示時間，不寫班別
     },
   };
   const t = () => T[LANG] || T.zh;
