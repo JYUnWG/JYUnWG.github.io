@@ -298,6 +298,44 @@
     }
 
     /* ================================
+       君君的小天地入口（六格）
+       ================================ */
+
+    .me-links {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .me-links a {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 12px 8px;
+      border-radius: 12px;
+      text-decoration: none;
+      color: var(--text);
+      background: rgba(255, 255, 255, .04);
+      border: 1px solid rgba(255, 255, 255, .08);
+      transition: transform .2s, background .2s, border-color .2s;
+    }
+
+    .me-links a:hover {
+      transform: translateY(-2px);
+      background: rgba(255, 255, 255, .08);
+      border-color: rgba(255, 255, 255, .16);
+    }
+
+    .me-links b { font-size: 15px; }
+    .me-links span { font-size: 12px; color: var(--muted); }
+
+    .me-links a.hot {
+      border-color: rgba(56, 189, 248, .35);
+      background: rgba(56, 189, 248, .08);
+    }
+
+    /* ================================
        小工具（可展開）
        ================================ */
 
@@ -705,6 +743,21 @@
           <span class="btn-desc">— 找我聊天</span>
         </a>
 
+      </section>
+
+
+      <!-- ================================
+           君君的小天地（動畫、歌手、演唱會、日本足跡、美食、推薦信箱）
+           內容在 me/data.js
+           ================================ -->
+
+      <section class="me-links" aria-label="君君的小天地">
+        <a href="me/#anime"><b>動畫</b><span>看過的動畫</span></a>
+        <a href="me/#singers"><b>歌手</b><span>喜歡的歌手</span></a>
+        <a href="me/#concerts"><b>演唱會</b><span>看過的現場</span></a>
+        <a href="me/#japan"><b>日本足跡</b><span>47 都道府縣</span></a>
+        <a href="me/#food"><b>美食</b><span>推薦的餐廳</span></a>
+        <a href="me/#mailbox" class="hot"><b>推薦信箱</b><span>匿名也可以</span></a>
       </section>
 
 
