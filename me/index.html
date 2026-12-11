@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>君君的小天地｜君君 JYUN</title>
+  <meta name="description" content="君君的動畫、音樂、演唱會、日本旅行與美食小收藏" />
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+
+    :root {
+      --text: #e5e7eb;
+      --muted: #94a3b8;
+      --line: rgba(255, 255, 255, .08);
+      --panel: rgba(255, 255, 255, .04);
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, .14);
+      --star: #fbbf24;
+    }
+
+    html { scroll-padding-top: 80px; background: #0b1220; }
+
+    body {
+      margin: 0;
+      min-height: 100svh;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans TC", Arial, sans-serif;
+      background: linear-gradient(135deg, #0b1220, #111827);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    a { color: #7dd3fc; }
+
+    .wrap {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 20px max(16px, env(safe-area-inset-right)) 48px max(16px, env(safe-area-inset-left));
+    }
+
+    /* ---------- 頁首 ---------- */
+    .head {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .back {
+      flex: none;
+      display: grid;
+      place-items: center;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, .05);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 20px;
+    }
+
+    .head img {
+      flex: none;
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid rgba(255, 255, 255, .12);
+    }
+
+    .head h1 { margin: 0; font-size: 22px; line-height: 1.3; }
+    .head p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+
+    /* ---------- 分頁標籤 ---------- */
+    .tabs {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 10px 2px;
+      margin: 0 -2px 8px;
+      background: linear-gradient(180deg, #0d1424 80%, rgba(13, 20, 36, 0));
+      scrollbar-width: none;
+    }
+
+    .tabs::-webkit-scrollbar { display: none; }
+
+    .tab {
+      flex: none;
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, .04);
+      color: var(--muted);
+      font: inherit;
+      font-size: 14px;
+      text-decoration: none;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background .2s, color .2s, border-color .2s;
+    }
+
+    .tab:hover { color: var(--text); }
+
+    .tab.active {
+      color: #fff;
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      font-weight: 700;
+    }
+
+    /* ---------- 區塊 ---------- */
+    .panel-sec { display: none; animation: fade .25s ease; }
+    .panel-sec.active { display: block; }
+
+    @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+    .sec-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 8px 0 14px;
+    }
+
+    .sec-head h2 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 800;
+      padding-left: 10px;
+      border-left: 4px solid var(--accent);
+      line-height: 1.3;
+    }
+
+    .sec-head .count { color: var(--muted); font-size: 13px; white-space: nowrap; }
+
+    .empty {
+      padding: 28px 18px;
+      border: 1px dashed rgba(255, 255, 255, .16);
+      border-radius: 14px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+    }
+
+    .star { color: var(--star); }
+
+    /* 篩選按鈕 */
+    .filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+
+    .filter {
+      padding: 4px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: none;
+      color: var(--muted);
+      font: inherit;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .filter.active { color: #fff; border-color: var(--accent); background: var(--accent-soft); }
+
+    /* ---------- 動畫 ---------- */
+    .anime-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 10px;
+    }
+
+    .anime {
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .anime .t { font-weight: 700; color: #fff; }
+    .anime .meta { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+    .anime .note { font-size: 13px; color: #cbd5e1; }
+
+    .badge {
+      display: inline-block;
+      padding: 1px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid currentColor;
+    }
+
+    .badge.done { color: #86efac; }
+    .badge.watching { color: #7dd3fc; }
+    .badge.want { color: #c4b5fd; }
+    .badge.soon { color: #fbbf24; }
+
+    /* ---------- 歌手 ---------- */
+    .singer-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+      gap: 10px;
+    }
+
+    .singer { padding: 12px 14px; text-decoration: none; color: var(--text); display: block; }
+    a.singer:hover { border-color: rgba(255, 255, 255, .2); background: rgba(255, 255, 255, .07); }
+    .singer .n { font-weight: 700; color: #fff; }
+    .singer .s { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    /* ---------- 演唱會 ---------- */
+    .year { margin: 18px 0 8px; font-weight: 800; color: var(--muted); font-size: 14px; letter-spacing: 1px; }
+    .year:first-child { margin-top: 0; }
+
+    .timeline { list-style: none; margin: 0; padding: 0 0 0 16px; border-left: 2px solid rgba(255, 255, 255, .1); }
+
+    .timeline li { position: relative; padding: 0 0 14px 12px; }
+
+    .timeline li::before {
+      content: "";
+      position: absolute;
+      left: -23px;
+      top: 7px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #1e293b;
+      border: 2px solid var(--accent);
+    }
+
+    .timeline li.upcoming::before { border-color: var(--star); background: rgba(251, 191, 36, .25); }
+
+    .timeline .d { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .timeline .t { font-weight: 700; color: #fff; }
+    .timeline .a { font-size: 13px; color: #cbd5e1; }
+    .timeline .note { font-size: 13px; color: var(--muted); }
+
+    /* ---------- 日本地圖 ---------- */
+    .japan-top {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 6px 16px;
+      align-items: center;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+    }
+
+    .japan-num { font-size: 34px; font-weight: 800; color: #fff; line-height: 1; font-variant-numeric: tabular-nums; }
+    .japan-num small { font-size: 16px; color: var(--muted); font-weight: 600; }
+    .japan-goal { font-size: 13px; color: var(--muted); }
+
+    .bar { grid-column: 1 / -1; height: 8px; border-radius: 999px; background: rgba(255, 255, 255, .08); overflow: hidden; }
+    .bar i { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, #38bdf8, #a78bfa); transition: width .6s ease; }
+
+    .japan-map {
+      display: grid;
+      grid-template-columns: repeat(13, 1fr);
+      grid-template-rows: repeat(10, auto);
+      gap: 3px;
+      max-width: 640px;
+      margin: 0 auto;
+    }
+
+    .pref {
+      aspect-ratio: 1;
+      display: grid;
+      place-items: center;
+      padding: 0;
+      border-radius: 5px;
+      border: 1px solid rgba(255, 255, 255, .08);
+      background: rgba(255, 255, 255, .05);
+      color: #64748b;
+      font: inherit;
+      font-size: clamp(8px, 1.9vw, 12px);
+      font-weight: 700;
+      line-height: 1.1;
+      cursor: pointer;
+      transition: transform .15s, background .2s;
+    }
+
+    .pref:hover { transform: scale(1.08); position: relative; z-index: 1; }
+
+    .pref.visited {
+      background: linear-gradient(135deg, #38bdf8, #818cf8);
+      border-color: transparent;
+      color: #fff;
+    }
+
+    .pref.selected { outline: 2px solid #fff; outline-offset: 1px; }
+
+    .pref.wide { aspect-ratio: auto; }
+
+    .map-legend { display: flex; justify-content: center; gap: 16px; margin: 10px 0 0; font-size: 12px; color: var(--muted); }
+    .map-legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; background: rgba(255, 255, 255, .1); }
+    .map-legend span.v::before { background: linear-gradient(135deg, #38bdf8, #818cf8); }
+
+    .pref-detail { margin-top: 14px; padding: 14px 16px; min-height: 60px; }
+    .pref-detail h3 { margin: 0 0 4px; font-size: 17px; }
+    .pref-detail p { margin: 2px 0; font-size: 14px; color: #cbd5e1; }
+    .pref-detail .muted { color: var(--muted); }
+
+    /* ---------- 美食 ---------- */
+    .food-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 10px;
+    }
+
+    .food { padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; }
+    .food .n { font-weight: 800; color: #fff; font-size: 16px; }
+    .food .meta { font-size: 12px; color: var(--muted); }
+    .food .dish { font-size: 13px; color: #cbd5e1; }
+    .food .note { font-size: 13px; color: var(--muted); }
+    .food .map { margin-top: 4px; font-size: 13px; }
+
+    /* ---------- 推薦信箱 ---------- */
+    .mailbox { padding: 18px; }
+
+    .mailbox p.intro { margin: 0 0 14px; color: #cbd5e1; font-size: 14px; }
+
+    .types { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; border: 0; padding: 0; }
+    .types legend { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+
+    .types label {
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .types input { position: absolute; opacity: 0; pointer-events: none; }
+    .types label:has(input:checked) { color: #fff; border-color: var(--accent); background: var(--accent-soft); }
+    .types label:has(input:focus-visible) { outline: 2px solid var(--accent); }
+
+    .field { display: block; margin-bottom: 12px; }
+    .field span { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+
+    .field textarea, .field input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, .14);
+      background: rgba(0, 0, 0, .25);
+      color: var(--text);
+      font: inherit;
+      font-size: 15px;
+    }
+
+    .field textarea { min-height: 110px; resize: vertical; }
+    .field textarea:focus, .field input:focus { outline: none; border-color: var(--accent); }
+
+    .send {
+      padding: 10px 22px;
+      border-radius: 999px;
+      border: 0;
+      background: var(--accent);
+      color: #00131d;
+      font: inherit;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .send:disabled { opacity: .45; cursor: default; }
+
+    .mail-status { margin: 12px 0 0; font-size: 14px; min-height: 1.6em; }
+    .mail-status.ok { color: #86efac; }
+    .mail-status.err { color: #fca5a5; }
+
+    .foot { margin-top: 36px; text-align: center; color: var(--muted); font-size: 12px; }
+
+    @media (max-width: 560px) {
+      .anime-grid, .food-grid { grid-template-columns: 1fr; }
+      .singer-grid { grid-template-columns: repeat(2, 1fr); }
+      .japan-map { gap: 2px; }
+      .pref { border-radius: 4px; }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="wrap">
+
+    <header class="head">
+      <a class="back" href="../" aria-label="回首頁">←</a>
+      <img src="../profile2.png" alt="" />
+      <div>
+        <h1>君君的小天地</h1>
+        <p>動畫、音樂、旅行和美食的小收藏</p>
+      </div>
+    </header>
+
+    <nav class="tabs" id="tabs" aria-label="分類">
+      <a class="tab" href="#anime">動畫</a>
+      <a class="tab" href="#singers">歌手</a>
+      <a class="tab" href="#concerts">演唱會</a>
+      <a class="tab" href="#japan">日本足跡</a>
+      <a class="tab" href="#food">美食</a>
+      <a class="tab" href="#mailbox">推薦信箱</a>
+    </nav>
+
+    <!-- 動畫 -->
+    <section class="panel-sec" id="sec-anime">
+      <div class="sec-head"><h2>看過的動畫</h2><span class="count" id="animeCount"></span></div>
+      <div class="filters" id="animeFilters"></div>
+      <div class="anime-grid" id="animeList"></div>
+    </section>
+
+    <!-- 歌手 -->
+    <section class="panel-sec" id="sec-singers">
+      <div class="sec-head"><h2>喜歡的歌手</h2><span class="count" id="singerCount"></span></div>
+      <div class="singer-grid" id="singerList"></div>
+    </section>
+
+    <!-- 演唱會 -->
+    <section class="panel-sec" id="sec-concerts">
+      <div class="sec-head"><h2>看過的演唱會</h2><span class="count" id="concertCount"></span></div>
+      <div id="concertList"></div>
+    </section>
+
+    <!-- 日本足跡 -->
+    <section class="panel-sec" id="sec-japan">
+      <div class="sec-head"><h2>日本足跡</h2><span class="count">點地圖看看去過哪裡</span></div>
+
+      <div class="card japan-top">
+        <div class="japan-num" id="japanNum">0<small> / 47</small></div>
+        <div class="japan-goal">目標：踏遍日本 47 個都道府縣</div>
+        <div class="bar"><i id="japanBar"></i></div>
+      </div>
+
+      <div class="japan-map" id="japanMap" role="list" aria-label="日本都道府縣地圖"></div>
+      <div class="map-legend"><span class="v">去過</span><span>還沒去</span></div>
+
+      <div class="card pref-detail" id="prefDetail" aria-live="polite">
+        <p class="muted">點一個縣看看去過哪些地方</p>
+      </div>
+    </section>
+
+    <!-- 美食 -->
+    <section class="panel-sec" id="sec-food">
+      <div class="sec-head"><h2>推薦的餐廳</h2><span class="count" id="foodCount"></span></div>
+      <div class="filters" id="foodFilters"></div>
+      <div class="food-grid" id="foodList"></div>
+    </section>
+
+    <!-- 推薦信箱 -->
+    <section class="panel-sec" id="sec-mailbox">
+      <div class="sec-head"><h2>推薦信箱</h2></div>
+
+      <form class="card mailbox" id="mailForm" novalidate>
+        <p class="intro">
+          推薦我好看的動畫、好聽的歌，或是有什麼想對我說的話，都可以丟進來！<br>
+          名字可以不填，不填就是匿名。
+        </p>
+
+        <fieldset class="types">
+          <legend>想說什麼？</legend>
+          <label><input type="radio" name="type" value="推薦動畫" checked>推薦動畫</label>
+          <label><input type="radio" name="type" value="推薦歌曲">推薦歌曲</label>
+          <label><input type="radio" name="type" value="想說的話">想說的話</label>
+        </fieldset>
+
+        <label class="field">
+          <span id="contentLabel">動畫名稱、為什麼推薦</span>
+          <textarea id="mailContent" maxlength="1000" required></textarea>
+        </label>
+
+        <label class="field">
+          <span>你的名字（選填，不填就是匿名）</span>
+          <input id="mailName" maxlength="50" autocomplete="nickname" />
+        </label>
+
+        <button class="send" id="mailSend" type="submit">送出</button>
+        <p class="mail-status" id="mailStatus" role="status"></p>
+      </form>
+    </section>
+
+    <p class="foot">© <span id="y"></span> JYUN</p>
+
+  </div>
+
+  <script src="data.js"></script>
+  <script>
+  (() => {
+    "use strict";
+
+    const D = window.ME_DATA || {};
+    const $ = (id) => document.getElementById(id);
+
+    // 建立元素的小工具（全部用 textContent，不用 innerHTML）
+    function el(tag, cls, text) {
+      const e = document.createElement(tag);
+      if (cls) e.className = cls;
+      if (text != null && text !== "") e.textContent = text;
+      return e;
+    }
+
+    function emptyBox(text) {
+      return el("div", "empty", text || "整理中，敬請期待");
+    }
+
+    function safeLink(url) {
+      return /^https?:\/\//i.test(url || "") ? url : "";
+    }
+
+    const favFirst = (a, b) => (b.fav ? 1 : 0) - (a.fav ? 1 : 0);
+
+    // ---------- 分頁 ----------
+    const TABS = ["anime", "singers", "concerts", "japan", "food", "mailbox"];
+
+    function route() {
+      const id = location.hash.slice(1);
+      const cur = TABS.includes(id) ? id : TABS[0];
+      TABS.forEach((t) => $("sec-" + t).classList.toggle("active", t === cur));
+      document.querySelectorAll(".tab").forEach((a) => {
+        const on = a.getAttribute("href") === "#" + cur;
+        a.classList.toggle("active", on);
+        if (on) {
+          a.setAttribute("aria-current", "page");
+          a.scrollIntoView({ block: "nearest", inline: "nearest" });
+        } else {
+          a.removeAttribute("aria-current");
+        }
+      });
+    }
+
+    window.addEventListener("hashchange", () => { route(); window.scrollTo({ top: 0 }); });
+
+    // 篩選按鈕列
+    function filters(box, options, onPick) {
+      let current = options[0];
+      options.forEach((o) => {
+        const b = el("button", "filter" + (o === current ? " active" : ""), o);
+        b.type = "button";
+        b.addEventListener("click", () => {
+          current = o;
+          box.querySelectorAll(".filter").forEach((x) => x.classList.toggle("active", x === b));
+          onPick(o);
+        });
+        box.append(b);
+      });
+    }
+
+    // ---------- 動畫 ----------
+    (() => {
+      const list = (D.anime || []).slice().sort(favFirst);
+      const box = $("animeList");
+      const badge = { "看完": "done", "追番中": "watching", "想看": "want" };
+      $("animeCount").textContent = list.length ? `共 ${list.length} 部` : "";
+
+      function render(f) {
+        box.textContent = "";
+        const shown = list.filter((a) => f === "全部" || a.status === f);
+        if (!shown.length) { box.append(emptyBox()); return; }
+        shown.forEach((a) => {
+          const c = el("div", "card anime");
+          const t = el("div", "t");
+          if (a.fav) t.append(el("span", "star", "★ "));
+          t.append(a.title || "");
+          const meta = el("div", "meta");
+          if (a.status) meta.append(el("span", "badge " + (badge[a.status] || ""), a.status));
+          if (a.year) meta.append(el("span", "", a.year));
+          c.append(t, meta);
+          if (a.note) c.append(el("div", "note", a.note));
+          box.append(c);
+        });
+      }
+
+      if (list.length) filters($("animeFilters"), ["全部", "追番中", "看完", "想看"], render);
+      render("全部");
+    })();
+
+    // ---------- 歌手 ----------
+    (() => {
+      const list = (D.singers || []).slice().sort(favFirst);
+      const box = $("singerList");
+      $("singerCount").textContent = list.length ? `共 ${list.length} 位` : "";
+      if (!list.length) { box.replaceWith(emptyBox()); return; }
+      list.forEach((s) => {
+        const url = safeLink(s.link);
+        const c = el(url ? "a" : "div", "card singer");
+        if (url) { c.href = url; c.target = "_blank"; c.rel = "noopener"; }
+        const n = el("div", "n");
+        if (s.fav) n.append(el("span", "star", "★ "));
+        n.append(s.name || "");
+        c.append(n);
+        if (s.song) c.append(el("div", "s", "推薦：" + s.song));
+        box.append(c);
+      });
+    })();
+
+    // ---------- 演唱會 ----------
+    (() => {
+      const list = (D.concerts || []).slice().sort((a, b) => String(b.date).localeCompare(String(a.date)));
+      const box = $("concertList");
+      const now = new Date();
+      const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+      const past = list.filter((c) => c.date < today).length;
+      $("concertCount").textContent = list.length ? `看過 ${past} 場` + (list.length > past ? `・即將參加 ${list.length - past} 場` : "") : "";
+      if (!list.length) { box.append(emptyBox()); return; }
+
+      let year = null, ul = null;
+      list.forEach((c) => {
+        const y = String(c.date).slice(0, 4);
+        if (y !== year) {
+          year = y;
+          box.append(el("div", "year", y));
+          ul = el("ul", "timeline");
+          box.append(ul);
+        }
+        const upcoming = c.date >= today;
+        const li = el("li", upcoming ? "upcoming" : "");
+        const d = el("div", "d", String(c.date).replace(/-/g, "/"));
+        if (upcoming) { d.append(" "); d.append(el("span", "badge soon", "即將參加")); }
+        li.append(d, el("div", "t", c.title || ""));
+        const sub = [c.artist, c.place].filter(Boolean).join("・");
+        if (sub) li.append(el("div", "a", sub));
+        if (c.note) li.append(el("div", "note", c.note));
+        ul.append(li);
+      });
+    })();
+
+    // ---------- 日本足跡 ----------
+    (() => {
+      // [名稱, 地圖上顯示的短名, 欄, 列, 寬]
+      const PREFS = [
+        ["北海道", "北海道", 11, 0, 2],
+        ["青森", "青森", 12, 1], ["秋田", "秋田", 11, 2], ["岩手", "岩手", 12, 2],
+        ["石川", "石川", 8, 3], ["富山", "富山", 9, 3], ["新潟", "新潟", 10, 3], ["山形", "山形", 11, 3], ["宮城", "宮城", 12, 3],
+        ["島根", "島根", 3, 4], ["鳥取", "鳥取", 4, 4], ["兵庫", "兵庫", 5, 4], ["京都", "京都", 6, 4], ["福井", "福井", 7, 4],
+        ["岐阜", "岐阜", 8, 4], ["長野", "長野", 9, 4], ["群馬", "群馬", 10, 4], ["栃木", "栃木", 11, 4], ["福島", "福島", 12, 4],
+        ["佐賀", "佐賀", 0, 5], ["福岡", "福岡", 1, 5], ["山口", "山口", 2, 5], ["廣島", "廣島", 3, 5], ["岡山", "岡山", 4, 5],
+        ["大阪", "大阪", 5, 5], ["奈良", "奈良", 6, 5], ["滋賀", "滋賀", 7, 5], ["愛知", "愛知", 8, 5], ["山梨", "山梨", 9, 5],
+        ["埼玉", "埼玉", 10, 5], ["茨城", "茨城", 11, 5],
+        ["長崎", "長崎", 0, 6], ["熊本", "熊本", 1, 6], ["大分", "大分", 2, 6], ["和歌山", "和歌山", 5, 6], ["三重", "三重", 7, 6],
+        ["靜岡", "靜岡", 8, 6], ["神奈川", "神奈川", 9, 6], ["東京", "東京", 10, 6], ["千葉", "千葉", 11, 6],
+        ["鹿兒島", "鹿兒島", 1, 7], ["宮崎", "宮崎", 2, 7], ["愛媛", "愛媛", 3, 7], ["香川", "香川", 4, 7],
+        ["高知", "高知", 3, 8], ["德島", "德島", 4, 8],
+        ["沖繩", "沖繩", 0, 9],
+      ];
+
+      // 簡體 / 日文寫法也認得
+      const ALIAS = { "静岡": "靜岡", "広島": "廣島", "広岛": "廣島", "徳島": "德島", "鹿児島": "鹿兒島", "沖縄": "沖繩" };
+      const norm = (s) => {
+        s = String(s || "").trim().replace(/[都道府縣県]$/, "");
+        if (s === "北海") s = "北海道";
+        return ALIAS[s] || s;
+      };
+
+      const visits = {};
+      (D.japan || []).forEach((v) => {
+        const k = norm(v.pref);
+        (visits[k] = visits[k] || []).push(v);
+      });
+
+      const map = $("japanMap");
+      const detail = $("prefDetail");
+      let count = 0;
+
+      PREFS.forEach(([name, short, c, r, w]) => {
+        const b = el("button", "pref" + (w ? " wide" : ""), short);
+        b.type = "button";
+        b.style.gridColumn = `${c + 1} / span ${w || 1}`;
+        b.style.gridRow = `${r + 1}`;
+        b.setAttribute("role", "listitem");
+        const been = !!visits[name];
+        if (been) { b.classList.add("visited"); count++; }
+        b.setAttribute("aria-label", `${name}${been ? "（去過）" : ""}`);
+        b.title = name;
+        b.addEventListener("click", () => {
+          map.querySelectorAll(".pref.selected").forEach((x) => x.classList.remove("selected"));
+          b.classList.add("selected");
+          showDetail(name);
+        });
+        map.append(b);
+      });
+
+      function showDetail(name) {
+        detail.textContent = "";
+        const v = visits[name];
+        detail.append(el("h3", "", name));
+        if (!v) { detail.append(el("p", "muted", "還沒去過，總有一天！")); return; }
+        v.forEach((x) => {
+          if (x.when) detail.append(el("p", "muted", x.when));
+          const spots = (x.spots || []).filter(Boolean);
+          detail.append(el("p", "", spots.length ? spots.join("、") : "去過了！"));
+        });
+      }
+
+      $("japanNum").firstChild.textContent = String(count);
+      requestAnimationFrame(() => { $("japanBar").style.width = (count / 47 * 100).toFixed(1) + "%"; });
+    })();
+
+    // ---------- 美食 ----------
+    (() => {
+      const list = D.food || [];
+      const box = $("foodList");
+      $("foodCount").textContent = list.length ? `共 ${list.length} 間` : "";
+
+      function render(area) {
+        box.textContent = "";
+        const shown = list.filter((f) => area === "全部" || f.area === area);
+        if (!shown.length) { box.append(emptyBox()); return; }
+        shown.forEach((f) => {
+          const c = el("div", "card food");
+          c.append(el("div", "n", f.name || ""));
+          const meta = [f.area, f.type].filter(Boolean).join("・");
+          if (meta) c.append(el("div", "meta", meta));
+          if (f.dish) c.append(el("div", "dish", "推薦：" + f.dish));
+          if (f.note) c.append(el("div", "note", f.note));
+          const url = safeLink(f.map);
+          if (url) {
+            const a = el("a", "map", "Google 地圖 ›");
+            a.href = url; a.target = "_blank"; a.rel = "noopener";
+            c.append(a);
+          }
+          box.append(c);
+        });
+      }
+
+      const areas = [...new Set(list.map((f) => f.area).filter(Boolean))];
+      if (areas.length > 1) filters($("foodFilters"), ["全部", ...areas], render);
+      render("全部");
+    })();
+
+    // ---------- 推薦信箱 ----------
+    (() => {
+      const M = D.mailbox || {};
+      const form = $("mailForm");
+      const status = $("mailStatus");
+      const send = $("mailSend");
+      const ready = /^https:\/\/docs\.google\.com\/forms\//.test(M.formAction || "") && M.entryType && M.entryContent;
+
+      const hints = { "推薦動畫": "動畫名稱、為什麼推薦", "推薦歌曲": "歌名、歌手、為什麼推薦", "想說的話": "想對君君說的話" };
+      form.addEventListener("change", (e) => {
+        if (e.target.name === "type") $("contentLabel").textContent = hints[e.target.value] || "內容";
+      });
+
+      if (!ready) {
+        send.disabled = true;
+        status.textContent = "信箱準備中，很快就會開放！";
+        return;
+      }
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const content = $("mailContent").value.trim();
+        if (!content) {
+          status.className = "mail-status err";
+          status.textContent = "內容還是空的喔";
+          $("mailContent").focus();
+          return;
+        }
+        const body = new URLSearchParams();
+        body.set(M.entryType, form.querySelector("input[name=type]:checked").value);
+        body.set(M.entryContent, content);
+        if (M.entryName) body.set(M.entryName, $("mailName").value.trim());
+
+        send.disabled = true;
+        status.className = "mail-status";
+        status.textContent = "送出中…";
+        try {
+          // Google 表單不會回傳結果（no-cors），送出沒有網路錯誤就當作成功
+          await fetch(M.formAction, { method: "POST", mode: "no-cors", body });
+          status.className = "mail-status ok";
+          status.textContent = "收到了，謝謝你！";
+          $("mailContent").value = "";
+        } catch (err) {
+          status.className = "mail-status err";
+          status.textContent = "送出失敗，請稍後再試一次";
+        } finally {
+          send.disabled = false;
+        }
+      });
+    })();
+
+    $("y").textContent = new Date().getFullYear();
+    route();
+  })();
+  </script>
+
+</body>
+</html>
