@@ -15,7 +15,7 @@
       title: "君君(Jyun) 傳送門",
       name: "君君",
       "menu.about": "關於我", "menu.works": "委託作品", "menu.mailbox": "悄悄話",
-      "sec.intro": "介紹", "sec.shift": "出沒時間", "card.sona": "獸設", "sona.hint": "點圖看全圖", "sec.interests": "興趣", "sec.friends": "一起玩！加好友",
+      "sec.intro": "介紹", "sec.shift": "出沒時間", "card.sona": "獸設", "sona.hint": "點圖看全圖", "sona.by": "作者：", "sec.interests": "興趣", "sec.friends": "一起玩！加好友",
       "card.games": "遊戲", "card.anime": "動畫", "card.singers": "音樂", "card.concerts": "演唱會", "card.japan": "日本足跡",
       "info.nick": "暱稱", "info.nickV": "君君・ｗ君",
       "info.hours": "出沒時間", "info.hoursV": "輪班，不太固定",
@@ -32,7 +32,7 @@
       title: "JYUN (君君) · Links & more",
       name: "JYUN",
       "menu.about": "About me", "menu.works": "Commissions", "menu.mailbox": "Whispers",
-      "sec.intro": "Intro", "sec.shift": "When I'm around", "card.sona": "Fursona ref", "sona.hint": "Tap to view full size", "sec.interests": "Interests", "sec.friends": "Let's play! Add me",
+      "sec.intro": "Intro", "sec.shift": "When I'm around", "card.sona": "Fursona ref", "sona.hint": "Tap to view full size", "sona.by": "Art by ", "sec.interests": "Interests", "sec.friends": "Let's play! Add me",
       "card.games": "Games", "card.anime": "Anime", "card.singers": "Music", "card.concerts": "Concerts", "card.japan": "Japan travels",
       "info.nick": "Nickname", "info.nickV": "JYUN (君君) / W君",
       "info.hours": "Online", "info.hoursV": "Shift work, irregular",
@@ -49,7 +49,7 @@
       title: "ジュンのページ",
       name: "ジュン",
       "menu.about": "自己紹介", "menu.works": "依頼イラスト", "menu.mailbox": "ないしょ話",
-      "sec.intro": "紹介", "sec.shift": "出没時間", "card.sona": "ケモノ設定", "sona.hint": "タップで全体を表示", "sec.interests": "好きなもの", "sec.friends": "一緒に遊ぼう！フレンド追加",
+      "sec.intro": "紹介", "sec.shift": "出没時間", "card.sona": "ケモノ設定", "sona.hint": "タップで全体を表示", "sona.by": "作者：", "sec.interests": "好きなもの", "sec.friends": "一緒に遊ぼう！フレンド追加",
       "card.games": "ゲーム", "card.anime": "アニメ", "card.singers": "音楽", "card.concerts": "ライブ", "card.japan": "日本の足あと",
       "info.nick": "ニックネーム", "info.nickV": "ジュン・ｗ君",
       "info.hours": "出没時間", "info.hoursV": "シフト勤務で不定期",
@@ -204,7 +204,7 @@
       info.append(t);
     }
     if (it.artist) {
-      info.append(L().artist);
+      info.append(it.by ? it.by() : L().artist);
       if (/^https?:\/\//.test(it.link || "")) {
         const a = document.createElement("a");
         a.href = it.link; a.target = "_blank"; a.rel = "noopener"; a.textContent = it.artist;
@@ -230,7 +230,7 @@
   // 獸設：點縮圖看全圖
   const sonaBtn = $("sonaBtn");
   if (sonaBtn) {
-    sonaBtn.addEventListener("click", () => openLb([{ src: "me/ref.webp", title: () => L()["card.sona"] }], 0));
+    sonaBtn.addEventListener("click", () => openLb([{ src: "me/ref.webp", title: () => L()["card.sona"], by: () => L()["sona.by"], artist: "阿爾毛", link: "https://x.com/capybaraarumao" }], 0));
   }
 
   function closeLb() {
