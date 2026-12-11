@@ -23,6 +23,22 @@ window.ME_DATA = {
     { name: "Shadowverse", info: "", id: "" },
   ],
 
+  /* ---------- 出沒時間（輪班） ----------
+     每兩週換一班，三班輪完一次是六週。網頁會用台灣時間自動算出「現在是哪一班」。
+     start : 某一個中班的第一天（星期一）
+     weeks : 每一班連續幾週
+     cycle : 輪班順序（第一個要和 start 那天的班別一樣）
+  */
+  shifts: {
+    start: "2026-12-07",
+    weeks: 2,
+    cycle: [
+      { name: "中班", time: "16:00–00:00" },
+      { name: "夜班", time: "00:00–08:00" },
+      { name: "早班", time: "08:00–16:00" },
+    ],
+  },
+
   /* ---------- 看過的動畫 ----------
      title  : 動畫名稱
      year   : 年份或季度，例如 "2024" 或 "2024 秋"（可留空）
@@ -204,6 +220,9 @@ window.ME_DATA = {
     "吉卜力公園": { en: "Ghibli Park", ja: "ジブリパーク" },
     "大森": { en: "Omori", ja: "大森" },
     "褌": { en: "Fundoshi", ja: "褌" },
+    "中班": { en: "evening shift", ja: "遅番" },
+    "夜班": { en: "night shift", ja: "夜勤" },
+    "早班": { en: "day shift", ja: "早番" },
     "壽司": { en: "Sushi", ja: "寿司" },
   },
 
