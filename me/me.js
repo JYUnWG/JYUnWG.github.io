@@ -75,20 +75,27 @@
   // 日文、簡體寫法也認得
   const ALIAS = { "静岡": "靜岡", "広島": "廣島", "徳島": "德島", "鹿児島": "鹿兒島", "沖縄": "沖繩" };
 
+  const PREF_NAMES = new Set(PREFS.map((p) => p[0]));
+
   function normPref(s) {
-    s = String(s || "").trim().replace(/[都道府縣県]$/, "");
-    if (s === "北海") s = "北海道";
-    return ALIAS[s] || s;
+    s = String(s || "").trim();
+    if (PREF_NAMES.has(s)) return s; // 已經是正確寫法（注意「京都」本身就以「都」結尾）
+    if (ALIAS[s]) return ALIAS[s];
+    const cut = s.replace(/[都道府縣県]$/, ""); // 東京都 → 東京、京都府 → 京都、沖縄県 → 沖縄
+    return PREF_NAMES.has(cut) ? cut : ALIAS[cut] || cut;
   }
 
+  // 每個縣去過哪幾趟：{ 東京: [trip, trip, ...] }
   function japanVisits() {
     const v = {};
-    (D.japan || []).forEach((x) => {
-      const k = normPref(x.pref);
-      (v[k] = v[k] || []).push(x);
+    (D.japan || []).forEach((trip) => {
+      const prefs = trip.prefs || (trip.pref ? [trip.pref] : []);
+      [...new Set(prefs.map(normPref))].forEach((k) => (v[k] = v[k] || []).push(trip));
     });
     return v;
   }
+
+  const fmtYM = (d) => String(d || "").replace(/^(\d{4})-(\d{2}).*$/, "$1/$2");
 
   // ---------- 各分頁 ----------
   const SECTIONS = {
@@ -182,6 +189,8 @@
       label: (n) => `${n} / 47`,
       render(body) {
         const visits = japanVisits();
+        const narrow = window.innerWidth < 600; // 手機格子小，長名字改用兩個字
+        const trips = (D.japan || []).length;
         let n = 0;
 
         const top = el("div", "me-japan-top");
@@ -190,7 +199,8 @@
         const bar = el("div", "me-bar");
         const fill = el("i");
         bar.append(fill);
-        right.append(el("div", "me-japan-goal", "目標：踏遍日本 47 個都道府縣"), bar);
+        const goal = el("div", "me-japan-goal");
+        right.append(goal, bar);
         top.append(num, right);
 
         const map = el("div", "me-map");
@@ -198,37 +208,47 @@
         map.setAttribute("aria-label", "日本都道府縣地圖");
         const detail = el("div", "me-card me-pref-detail");
         detail.setAttribute("aria-live", "polite");
-        detail.append(el("p", "muted", "點一個縣，看看去過哪些地方"));
+        detail.append(el("p", "muted", "點一個縣，看看去過幾次、去了哪裡"));
 
         PREFS.forEach(([name, c, r, w]) => {
-          const b = el("button", "me-pref" + (w ? " wide" : ""), SHORT[name] || name);
+          const b = el("button", "me-pref" + (w ? " wide" : ""), (narrow && SHORT[name]) || name);
           b.type = "button";
           b.style.gridColumn = `${c + 1} / span ${w || 1}`;
           b.style.gridRow = String(r + 1);
           b.setAttribute("role", "listitem");
-          const been = !!visits[name];
-          if (been) { b.classList.add("visited"); n++; }
-          b.setAttribute("aria-label", name + (been ? "（去過）" : ""));
+          const list = visits[name] || [];
+          if (list.length) {
+            n++;
+            b.classList.add("visited", list.length >= 5 ? "lv3" : list.length >= 2 ? "lv2" : "lv1");
+          }
+          b.setAttribute("aria-label", name + (list.length ? `（去過 ${list.length} 次）` : ""));
           b.addEventListener("click", () => {
             map.querySelectorAll(".selected").forEach((x) => x.classList.remove("selected"));
             b.classList.add("selected");
             detail.textContent = "";
-            detail.append(el("h4", "", name));
-            if (!been) return detail.append(el("p", "muted", "還沒去過，總有一天！"));
-            visits[name].forEach((x) => {
-              if (x.when) detail.append(el("p", "muted", x.when));
-              const spots = (x.spots || []).filter(Boolean);
-              detail.append(el("p", "", spots.length ? spots.join("、") : "去過了！"));
+            const h = el("h4", "", name);
+            if (list.length) h.append(el("span", "times", `去過 ${list.length} 次`));
+            detail.append(h);
+            if (!list.length) return detail.append(el("p", "muted", "還沒去過，總有一天！"));
+            const ul = el("ul", "me-trips");
+            list.slice().sort((a, b) => String(b.date).localeCompare(String(a.date))).forEach((t) => {
+              const li = el("li");
+              li.append(el("span", "d", fmtYM(t.date)), el("span", "t", t.title || ""));
+              const spots = (t.spots || []).filter(Boolean);
+              if (spots.length) li.append(el("span", "s", spots.join("、")));
+              ul.append(li);
             });
+            detail.append(ul);
           });
           map.append(b);
         });
 
         num.textContent = String(n);
         num.append(el("small", "", " / 47"));
+        goal.textContent = trips ? `去了 ${trips} 次日本・目標踏遍 47 都道府縣` : "目標：踏遍日本 47 個都道府縣";
         body.append(top, map);
         const legend = el("div", "me-legend");
-        legend.append(el("span", "v", "去過"), el("span", "", "還沒去"));
+        legend.append(el("span", "v1", "1 次"), el("span", "v2", "2–4 次"), el("span", "v3", "5 次以上"), el("span", "", "還沒去"));
         body.append(legend, detail);
         requestAnimationFrame(() => requestAnimationFrame(() => { fill.style.width = (n / 47 * 100).toFixed(1) + "%"; }));
       },
