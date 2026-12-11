@@ -1,16 +1,12 @@
 /*
-  君君的小天地：在首頁點六格，內容直接在下方展開（不換頁）
+  更多關於我：動畫、音樂、演唱會、日本足跡、美食、推薦信箱
+  首頁上有 data-me="anime" 之類的容器，這支程式會把內容畫進去。
   資料在 me/data.js
 */
 (() => {
   "use strict";
 
-  const root = document.getElementById("me");
-  if (!root) return;
-
   const D = window.ME_DATA || {};
-  const tabsBox = root.querySelector(".me-tabs");
-  const panel = root.querySelector(".me-panel");
 
   // ---------- 小工具 ----------
   function el(tag, cls, text) {
@@ -23,6 +19,12 @@
   const empty = (t) => el("div", "me-empty", t || "整理中，敬請期待");
   const safeLink = (u) => (/^https?:\/\//i.test(u || "") ? u : "");
   const favFirst = (a, b) => (b.fav ? 1 : 0) - (a.fav ? 1 : 0);
+
+  function favNote(text) {
+    const p = el("p", "me-fav-note");
+    p.append(el("span", "me-badge fav", "大推"), " " + text);
+    return p;
+  }
 
   function todayStr() {
     const n = new Date();
@@ -100,53 +102,64 @@
   // ---------- 各分頁 ----------
   const SECTIONS = {
     anime: {
-      title: "看過的動畫",
+      title: "動畫",
       count: () => (D.anime || []).length,
       unit: "部",
       render(body) {
         const list = (D.anime || []).slice().sort(favFirst);
         if (!list.length) return body.append(empty());
+        const allFav = list.every((a) => a.fav);
         const badge = { "看完": "done", "追番中": "watching", "想看": "want" };
-        const grid = el("div", "me-grid");
+        const grid = el("div", "me-grid two");
+        if (allFav) body.append(favNote("以下都是我大推的動畫！"));
         const draw = (f) => {
           grid.textContent = "";
-          const shown = list.filter((a) => f === "全部" || a.status === f);
+          const shown = list.filter((a) => f === "全部" || (f === "大推" ? a.fav : a.status === f));
           if (!shown.length) return grid.append(empty("這個分類還沒有"));
           shown.forEach((a) => {
             const c = el("div", "me-card me-item");
             const t = el("div", "t");
-            if (a.fav) t.append(el("span", "star", "★ "));
+            if (a.fav && !allFav) t.append(el("span", "star", "★ "));
             t.append(a.title || "");
+            c.append(t);
             const meta = el("div", "meta");
             if (a.status) meta.append(el("span", "me-badge " + (badge[a.status] || ""), a.status));
             if (a.year) meta.append(el("span", "", a.year));
-            c.append(t, meta);
+            if (meta.childNodes.length) c.append(meta);
             if (a.note) c.append(el("div", "note", a.note));
             grid.append(c);
           });
         };
-        body.append(filterBar(["全部", "追番中", "看完", "想看"], draw), grid);
+        const statuses = ["追番中", "看完", "想看"].filter((st) => list.some((a) => a.status === st));
+        const opts = ["全部"];
+        if (!allFav && list.some((a) => a.fav)) opts.push("大推");
+        if (opts.length + statuses.length > 1) body.append(filterBar(opts.concat(statuses), draw));
+        body.append(grid);
         draw("全部");
       },
     },
 
     singers: {
-      title: "喜歡的歌手",
+      title: "音樂",
       count: () => (D.singers || []).length,
       unit: "位",
       render(body) {
         const list = (D.singers || []).slice().sort(favFirst);
         if (!list.length) return body.append(empty());
+        const allFav = list.every((x) => x.fav);
         const grid = el("div", "me-grid two");
-        list.forEach((s) => {
-          const url = safeLink(s.link);
+        if (allFav) body.append(favNote("以下都是我大推的歌手！"));
+        list.forEach((x) => {
+          const url = safeLink(x.link);
           const c = el(url ? "a" : "div", "me-card me-item");
           if (url) { c.href = url; c.target = "_blank"; c.rel = "noopener"; }
           const t = el("div", "t");
-          if (s.fav) t.append(el("span", "star", "★ "));
-          t.append(s.name || "");
+          if (x.fav && !allFav) t.append(el("span", "star", "★ "));
+          t.append(x.name || "");
           c.append(t);
-          if (s.song) c.append(el("div", "meta", "推薦：" + s.song));
+          const meta = el("div", "meta");
+          if (x.song) meta.append(el("span", "", "推薦：" + x.song));
+          if (meta.childNodes.length) c.append(meta);
           grid.append(c);
         });
         body.append(grid);
@@ -154,32 +167,60 @@
     },
 
     concerts: {
-      title: "看過的演唱會",
+      title: "演唱會",
       count: () => (D.concerts || []).length,
       unit: "場",
       render(body) {
-        const list = (D.concerts || []).slice().sort((a, b) => String(b.date).localeCompare(String(a.date)));
-        if (!list.length) return body.append(empty());
+        const all = D.concerts || [];
+        if (!all.length) return body.append(empty());
         const today = todayStr();
-        let year = null, ul = null;
-        list.forEach((c) => {
-          const y = String(c.date).slice(0, 4);
-          if (y !== year) {
-            year = y;
-            body.append(el("div", "me-year", y));
-            ul = el("ul", "me-timeline");
-            body.append(ul);
+        const box = el("div");
+
+        function timeline(list, upcoming) {
+          const frag = document.createDocumentFragment();
+          let year = null, ul = null;
+          list.forEach((c) => {
+            const y = String(c.date).slice(0, 4);
+            if (y !== year) {
+              year = y;
+              frag.append(el("div", "me-year", y));
+              ul = el("ul", "me-timeline");
+              frag.append(ul);
+            }
+            const li = el("li", upcoming ? "upcoming" : "");
+            const d = el("div", "d", String(c.date).replace(/-/g, "/"));
+            if (upcoming) { d.append(" "); d.append(el("span", "me-badge soon", "即將參加")); }
+            li.append(d, el("div", "t", c.title || ""));
+            const sub = [c.artist, c.place].filter(Boolean).join("・");
+            if (sub) li.append(el("div", "a", sub));
+            if (c.note) li.append(el("div", "note", c.note));
+            ul.append(li);
+          });
+          return frag;
+        }
+
+        const draw = (artist) => {
+          box.textContent = "";
+          const list = all.filter((c) => artist === "全部" || c.artist === artist);
+          const next = list.filter((c) => String(c.date) >= today).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+          const past = list.filter((c) => String(c.date) < today).sort((a, b) => String(b.date).localeCompare(String(a.date)));
+          if (next.length) {
+            box.append(el("h4", "me-sub-h", `即將參加・${next.length} 場`));
+            box.append(timeline(next, true));
           }
-          const upcoming = String(c.date) >= today;
-          const li = el("li", upcoming ? "upcoming" : "");
-          const d = el("div", "d", String(c.date).replace(/-/g, "/"));
-          if (upcoming) { d.append(" "); d.append(el("span", "me-badge soon", "即將參加")); }
-          li.append(d, el("div", "t", c.title || ""));
-          const sub = [c.artist, c.place].filter(Boolean).join("・");
-          if (sub) li.append(el("div", "a", sub));
-          if (c.note) li.append(el("div", "note", c.note));
-          ul.append(li);
-        });
+          if (past.length) {
+            box.append(el("h4", "me-sub-h", `看過了・${past.length} 場`));
+            box.append(timeline(past, false));
+          }
+        };
+
+        // 依歌手篩選：場次多的排前面
+        const byArtist = {};
+        all.forEach((c) => { if (c.artist) byArtist[c.artist] = (byArtist[c.artist] || 0) + 1; });
+        const artists = Object.keys(byArtist).sort((a, b) => byArtist[b] - byArtist[a]);
+        if (artists.length > 1) body.append(filterBar(["全部", ...artists], draw));
+        body.append(box);
+        draw("全部");
       },
     },
 
@@ -255,7 +296,7 @@
     },
 
     food: {
-      title: "推薦的餐廳",
+      title: "美食",
       count: () => (D.food || []).length,
       unit: "間",
       render(body) {
@@ -366,73 +407,27 @@
     },
   };
 
-  // ---------- 格子上的數量 ----------
-  tabsBox.querySelectorAll(".me-tab").forEach((b) => {
-    const s = SECTIONS[b.dataset.tab];
-    const small = b.querySelector("small");
-    if (!s || !small) return;
-    if (s.label) {
-      small.textContent = s.label(s.count ? s.count() : 0);
-    } else {
-      const n = s.count();
-      small.textContent = n ? `${n} ${s.unit}` : "整理中";
-    }
+  // ---------- 畫進頁面 ----------
+  // 首頁上的 <div data-me="anime"></div> 會被填入對應內容
+  document.querySelectorAll("[data-me]").forEach((box) => {
+    const sec = SECTIONS[box.dataset.me];
+    if (sec) sec.render(box);
   });
 
-  // ---------- 展開 / 收合 ----------
-  let current = null;
-
-  function open(id, scroll) {
-    const s = SECTIONS[id];
-    if (!s) return;
-    current = id;
-    tabsBox.querySelectorAll(".me-tab").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === id)));
-
-    panel.textContent = "";
-    panel.hidden = false;
-    panel.setAttribute("aria-labelledby", "me-tab-" + id);
-
-    const head = el("div", "me-panel-head");
-    head.append(el("h3", "", s.title));
-    const n = s.count ? s.count() : 0;
-    if (n && !s.label) head.append(el("span", "count", `共 ${n} ${s.unit}`));
-    const close = el("button", "me-close", "✕");
-    close.type = "button";
-    close.setAttribute("aria-label", "收起");
-    close.addEventListener("click", () => shut(true));
-    head.append(close);
-
-    const body = el("div", "me-body");
-    panel.append(head, body);
-    s.render(body);
-
-    history.replaceState(null, "", "#" + id);
-    if (scroll) {
-      const top = tabsBox.getBoundingClientRect().top + window.scrollY - 12;
-      window.scrollTo({ top, behavior: "smooth" });
-    }
-  }
-
-  function shut(clearHash) {
-    current = null;
-    panel.hidden = true;
-    panel.textContent = "";
-    tabsBox.querySelectorAll(".me-tab").forEach((b) => b.setAttribute("aria-selected", "false"));
-    if (clearHash) history.replaceState(null, "", location.pathname + location.search);
-  }
-
-  tabsBox.addEventListener("click", (e) => {
-    const b = e.target.closest(".me-tab");
-    if (!b) return;
-    if (current === b.dataset.tab) shut(true);
-    else open(b.dataset.tab, false);
+  // 數字：<span data-me-count="anime"></span> 會顯示「13 部」之類，沒資料顯示「整理中」
+  document.querySelectorAll("[data-me-count]").forEach((span) => {
+    const sec = SECTIONS[span.dataset.meCount];
+    if (!sec) return;
+    const n = sec.count ? sec.count() : 0;
+    span.textContent = sec.label ? sec.label(n) : n ? `${n} ${sec.unit}` : "整理中";
   });
 
-  // 網址帶 #anime、#japan 之類的話，直接打開那一格
-  const fromHash = () => {
-    const id = location.hash.slice(1);
-    if (SECTIONS[id]) open(id, true);
+  // 給首頁「快速數字」用
+  window.ME_STATS = {
+    anime: (D.anime || []).length,
+    singers: (D.singers || []).length,
+    concerts: (D.concerts || []).length,
+    trips: (D.japan || []).length,
+    prefs: SECTIONS.japan.count(),
   };
-  window.addEventListener("hashchange", fromHash);
-  fromHash();
 })();
