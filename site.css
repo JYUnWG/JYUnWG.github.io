@@ -20,7 +20,17 @@
   --gap: 20px;
 }
 
-html { background: var(--bg); scroll-padding-top: 70px; }
+html {
+  background: var(--bg);
+  scroll-padding-top: 70px;
+  /* 永遠預留捲軸的位置：長頁面（關於我）和短頁面（委託作品、悄悄話）寬度一致，切換時不會左右跳動 */
+  scrollbar-gutter: stable;
+}
+
+/* 舊瀏覽器不支援 scrollbar-gutter：改成永遠顯示捲軸，效果一樣 */
+@supports not (scrollbar-gutter: stable) {
+  html { overflow-y: scroll; }
+}
 
 body {
   margin: 0;
