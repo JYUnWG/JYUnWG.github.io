@@ -439,6 +439,89 @@
     }
 
     /* ================================
+       委託作品：首頁浮動大圖
+       ================================ */
+
+    .lb {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      background: rgba(5, 8, 15, .94);
+      backdrop-filter: blur(6px);
+      animation: lb-in .2s ease;
+    }
+
+    .lb[hidden] { display: none; }
+
+    @keyframes lb-in { from { opacity: 0; } to { opacity: 1; } }
+
+    .lb-top {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: max(10px, env(safe-area-inset-top)) 14px 10px;
+    }
+
+    .lb-index { flex: 1; color: var(--muted); font-size: 14px; text-align: left; }
+
+    .lb-all { color: #7dd3fc; font-size: 14px; text-decoration: none; }
+
+    .lb-btn {
+      display: grid;
+      place-items: center;
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, .14);
+      background: rgba(255, 255, 255, .06);
+      color: #fff;
+      font: inherit;
+      font-size: 20px;
+      cursor: pointer;
+    }
+
+    .lb-stage {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      place-items: center;
+      padding: 0 12px;
+      touch-action: pan-y pinch-zoom;
+    }
+
+    .lb-stage img {
+      display: block;
+      max-width: min(100%, 1400px);
+      max-height: calc(100vh - 150px);
+      max-height: calc(100dvh - 150px);
+      border-radius: 10px;
+      background: #f4f5f7;
+      transition: transform .2s ease;
+      -webkit-user-drag: none;
+      user-select: none;
+    }
+
+    .lb-prev, .lb-next { position: absolute; top: 50%; transform: translateY(-50%); }
+    .lb-prev { left: 12px; }
+    .lb-next { right: 12px; }
+
+    .lb-info {
+      padding: 12px 16px max(16px, env(safe-area-inset-bottom));
+      color: var(--muted);
+      font-size: 15px;
+      min-height: 50px;
+    }
+
+    .lb-info strong { color: var(--text); margin-right: 10px; }
+
+    @media (max-width: 600px) {
+      .lb-prev, .lb-next { display: none; }
+    }
+
+    /* ================================
        加好友（Steam / Discord）
        ================================ */
 
@@ -572,6 +655,62 @@
       font-size: 12px;
     }
 
+    /* ================================
+       版面：手機一欄、電腦兩欄
+       ================================ */
+
+    /* 手機與平板：兩欄的外框不存在，所有區塊照下面的順序排成一欄 */
+    .card { display: flex; flex-direction: column; }
+    .col-side, .col-main { display: contents; }
+    .card .avatar { order: 1; }
+    .card h1 { order: 2; }
+    .card p.sub { order: 3; }
+    .card .about { order: 4; }
+    .card .links { order: 5; }
+    .card .me { order: 6; }
+    .card .works { order: 7; }
+    .card .tools { order: 8; }
+    .card .friends { order: 9; }
+    .card .footer { order: 10; }
+
+    /* 電腦：左邊個人資料固定，右邊內容 */
+    @media (min-width: 960px) {
+      .wrap { place-items: start center; padding-block: 40px; }
+
+      .card {
+        display: grid;
+        grid-template-columns: 300px minmax(0, 1fr);
+        gap: 36px;
+        max-width: 1120px;
+        padding: 36px;
+      }
+
+      .col-side, .col-main { display: block; }
+
+      .col-side {
+        position: sticky;
+        top: 36px;
+        align-self: start;
+      }
+
+      .col-side .links { margin-top: 20px; }
+
+      /* 左欄比較窄：連結按鈕的欄寬縮一點 */
+      .col-side .btn { grid-template-columns: 22px 5em 5.4em; column-gap: 10px; padding: 12px 10px; }
+
+      .col-main { text-align: left; }
+      .col-main > :first-child { margin-top: 0; }
+      .col-main .about summary { text-align: left; }
+      .col-main .me, .col-main .works { margin-top: 26px; }
+      .col-main .tools { margin-top: 18px; }
+
+      .avatar img { width: 150px; height: 150px; }
+
+      .col-main .me-tabs { grid-template-columns: repeat(6, 1fr); }
+      .col-main .me-tab { padding: 14px 4px 12px; }
+      .works-strip a { width: 150px; height: 150px; }
+    }
+
     /* 手機 */
     @media (max-width: 500px) {
       .card {
@@ -606,6 +745,11 @@
 
     <main class="card">
 
+      <!-- 電腦版：左欄（個人資料、連結、加好友）＋右欄（自我介紹、更多關於我、作品、小工具）
+           手機版：兩欄自動合成一欄，順序由 CSS 的 order 決定 -->
+
+      <div class="col-side">
+
       <!-- 頭像 -->
       <div class="avatar">
         <img src="profile2.png" alt="JYUN 頭像">
@@ -617,6 +761,80 @@
         板橋人｜我的社群傳送門
       </p>
 
+
+      <!-- ================================
+           傳送門
+           ================================ -->
+
+      <section class="links">
+
+        <a class="btn" href="https://www.facebook.com/jyunwg134/" target="_blank" rel="noopener">
+          <span class="site-ico fb" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z"/></svg>
+          </span>
+          <span class="btn-name">Facebook</span>
+          <span class="btn-desc">— 廢文分享</span>
+        </a>
+
+        <a class="btn" href="https://www.plurk.com/chunchun10" target="_blank" rel="noopener">
+          <span class="site-ico plurk" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M12.9017 1.9056a10.0652 10.0652 0 00-7.8802 3.707 10.1803 10.1803 0 00-.283.357l.004-.003c.232-.196.473-.345.717-.445l.058-.023c.299-.112.602-.147.9-.088 1.4401.289 2.1901 2.6091 1.6751 5.1832-.515 2.574-2.1 4.4271-3.54 4.139-1.0101-.202-1.6781-1.405-1.8121-2.992v-.005.052c-.003.132-.003.266 0 .4v.073l.002.059c.005.149.013.296.024.443.005.067.012.134.019.2a10.0322 10.0322 0 00.961 3.4431c.06.126.03.276-.078.363l-.277.226a.906.906 0 00-.29.97c0 .006.003.01.006.017a.955.955 0 00.059.142l.05-.039.23-.174a.2612.2612 0 11.316.416l-.245.186-.037.028 1.177 1.4481a.91.91 0 001.275.131l.258-.21a.298.298 0 01.374 0 10.0502 10.0502 0 006.5272 2.181 10.0422 10.0422 0 005.5722-1.855.298.298 0 01.38.025l.163.156a.909.909 0 001.179.059l-.004-.004-.21-.197a.262.262 0 01.358-.382l.225.21 1.26-1.326a.91.91 0 00-.033-1.282l-.263-.25a.297.297 0 01-.054-.36 10.0602 10.0602 0 001.103-6.6712c.301-.278.853-.824 1.0691-1.292.231-.502.29-1.02-.323-.792-.476.177-.842.291-1.286.19-1.417-3.5932-4.8472-6.1932-8.8513-6.4002a9.7102 9.7102 0 00-.473-.014zM2.2645 6.2466a1.228 1.228 0 00-1.082 1.7641 1.23 1.23 0 10.754 2.236c.177-.124.306-.289.395-.47.186.342.46.627.778.823a5.5901 5.5901 0 00.017.6001c.102 1.228.62 2.16 1.401 2.316 1.114.223 2.34-1.21 2.738-3.2.3991-1.99-.181-3.7841-1.295-4.0071-.434-.087-.885.08-1.298.432-.45.383-.854.988-1.14 1.73-.01-.002-.02-.003-.03-.007-.14-.04-.215-.131-.312-.152a1.23 1.23 0 00-.926-2.065zm2.862 1.2441c.054 0 .107.004.16.015.726.143 1.104 1.312.844 2.608-.259 1.2981-1.058 2.2301-1.783 2.0851-.493-.098-.824-.67-.905-1.433.181.07.37.113.56.122.527.024.871-.154 1.14-.513.346-.465.084-1.753-.374-1.92-.356-.13-.567.027-.884.05.16-.298.351-.544.557-.72.219-.185.453-.292.686-.295z"/></svg>
+          </span>
+          <span class="btn-name">Plurk</span>
+          <span class="btn-desc">— 廢文分享</span>
+        </a>
+
+        <a class="btn" href="https://t.me/Jyunwg134" target="_blank" rel="noopener">
+          <span class="site-ico tg" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>
+          </span>
+          <span class="btn-name">Telegram</span>
+          <span class="btn-desc">— 找我聊天</span>
+        </a>
+
+      </section>
+
+
+      <!-- ================================
+           加好友：點圖示開啟個人檔案，點 ID 複製
+           ================================ -->
+
+      <section class="friends">
+
+        <p class="friends-title">一起玩！加好友</p>
+
+        <div class="friend-row">
+
+          <div class="friend steam">
+            <a class="logo" href="https://steamcommunity.com/profiles/76561198371689860" target="_blank" rel="noopener" aria-label="開啟 Steam 個人檔案加好友">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11.979 0C5.678 0 .511 4.86.022 11.037l6.432 2.658c.545-.371 1.203-.59 1.912-.59.063 0 .125.004.188.006l2.861-4.142V8.91c0-2.495 2.028-4.524 4.524-4.524 2.494 0 4.524 2.031 4.524 4.527s-2.03 4.525-4.524 4.525h-.105l-4.076 2.911c0 .052.004.105.004.159 0 1.875-1.515 3.396-3.39 3.396-1.635 0-3.016-1.173-3.331-2.727L.436 15.27C1.862 20.307 6.486 24 11.979 24c6.627 0 11.999-5.373 11.999-12S18.605 0 11.979 0zM7.54 18.21l-1.473-.61c.262.543.714.999 1.314 1.25 1.297.539 2.793-.076 3.332-1.375.263-.63.264-1.319.005-1.949s-.75-1.121-1.377-1.383c-.624-.26-1.29-.249-1.878-.03l1.523.63c.956.4 1.409 1.5 1.009 2.455-.397.957-1.497 1.41-2.454 1.012H7.54zm11.415-9.303c0-1.662-1.353-3.015-3.015-3.015-1.665 0-3.015 1.353-3.015 3.015 0 1.665 1.35 3.015 3.015 3.015 1.663 0 3.015-1.35 3.015-3.015zm-5.273-.005c0-1.252 1.013-2.266 2.265-2.266 1.249 0 2.266 1.014 2.266 2.266 0 1.251-1.017 2.265-2.266 2.265-1.253 0-2.265-1.014-2.265-2.265z"/></svg>
+            </a>
+            <span class="name">Steam 好友代碼</span>
+            <button class="id" type="button" data-copy="411424132" data-label="Steam 好友代碼" aria-label="複製 Steam 好友代碼 411424132">411424132 <span class="copy-ico" aria-hidden="true">⧉</span></button>
+          </div>
+
+          <div class="friend discord">
+            <a class="logo" href="https://discord.com/users/1365516962880290856" target="_blank" rel="noopener" aria-label="開啟 Discord 個人檔案加好友">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg>
+            </a>
+            <span class="name">Discord</span>
+            <button class="id" type="button" data-copy="jyunwg134" data-label="Discord 使用者名稱" aria-label="複製 Discord 使用者名稱 jyunwg134">jyunwg134 <span class="copy-ico" aria-hidden="true">⧉</span></button>
+          </div>
+
+        </div>
+
+        <p class="copy-hint">點圖示直接加好友・點 ID 可以複製</p>
+
+      </section>
+
+
+      <div class="footer">
+        © <span id="y"></span> JYUN · GitHub Pages
+      </div>
+
+      </div>
+
+      <div class="col-main">
 
       <!-- ================================
            自我介紹
@@ -678,48 +896,14 @@
 
 
       <!-- ================================
-           傳送門
-           ================================ -->
-
-      <section class="links">
-
-        <a class="btn" href="https://www.facebook.com/haruyuki.arita.7906" target="_blank" rel="noopener">
-          <span class="site-ico fb" aria-hidden="true">
-            <svg viewBox="0 0 24 24"><path d="M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z"/></svg>
-          </span>
-          <span class="btn-name">Facebook</span>
-          <span class="btn-desc">— 廢文分享</span>
-        </a>
-
-        <a class="btn" href="https://www.plurk.com/chunchun10" target="_blank" rel="noopener">
-          <span class="site-ico plurk" aria-hidden="true">
-            <svg viewBox="0 0 24 24"><path d="M12.9017 1.9056a10.0652 10.0652 0 00-7.8802 3.707 10.1803 10.1803 0 00-.283.357l.004-.003c.232-.196.473-.345.717-.445l.058-.023c.299-.112.602-.147.9-.088 1.4401.289 2.1901 2.6091 1.6751 5.1832-.515 2.574-2.1 4.4271-3.54 4.139-1.0101-.202-1.6781-1.405-1.8121-2.992v-.005.052c-.003.132-.003.266 0 .4v.073l.002.059c.005.149.013.296.024.443.005.067.012.134.019.2a10.0322 10.0322 0 00.961 3.4431c.06.126.03.276-.078.363l-.277.226a.906.906 0 00-.29.97c0 .006.003.01.006.017a.955.955 0 00.059.142l.05-.039.23-.174a.2612.2612 0 11.316.416l-.245.186-.037.028 1.177 1.4481a.91.91 0 001.275.131l.258-.21a.298.298 0 01.374 0 10.0502 10.0502 0 006.5272 2.181 10.0422 10.0422 0 005.5722-1.855.298.298 0 01.38.025l.163.156a.909.909 0 001.179.059l-.004-.004-.21-.197a.262.262 0 01.358-.382l.225.21 1.26-1.326a.91.91 0 00-.033-1.282l-.263-.25a.297.297 0 01-.054-.36 10.0602 10.0602 0 001.103-6.6712c.301-.278.853-.824 1.0691-1.292.231-.502.29-1.02-.323-.792-.476.177-.842.291-1.286.19-1.417-3.5932-4.8472-6.1932-8.8513-6.4002a9.7102 9.7102 0 00-.473-.014zM2.2645 6.2466a1.228 1.228 0 00-1.082 1.7641 1.23 1.23 0 10.754 2.236c.177-.124.306-.289.395-.47.186.342.46.627.778.823a5.5901 5.5901 0 00.017.6001c.102 1.228.62 2.16 1.401 2.316 1.114.223 2.34-1.21 2.738-3.2.3991-1.99-.181-3.7841-1.295-4.0071-.434-.087-.885.08-1.298.432-.45.383-.854.988-1.14 1.73-.01-.002-.02-.003-.03-.007-.14-.04-.215-.131-.312-.152a1.23 1.23 0 00-.926-2.065zm2.862 1.2441c.054 0 .107.004.16.015.726.143 1.104 1.312.844 2.608-.259 1.2981-1.058 2.2301-1.783 2.0851-.493-.098-.824-.67-.905-1.433.181.07.37.113.56.122.527.024.871-.154 1.14-.513.346-.465.084-1.753-.374-1.92-.356-.13-.567.027-.884.05.16-.298.351-.544.557-.72.219-.185.453-.292.686-.295z"/></svg>
-          </span>
-          <span class="btn-name">Plurk</span>
-          <span class="btn-desc">— 廢文分享</span>
-        </a>
-
-        <a class="btn" href="https://t.me/Jyunwg134" target="_blank" rel="noopener">
-          <span class="site-ico tg" aria-hidden="true">
-            <svg viewBox="0 0 24 24"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>
-          </span>
-          <span class="btn-name">Telegram</span>
-          <span class="btn-desc">— 找我聊天</span>
-        </a>
-
-      </section>
-
-
-      <!-- ================================
-           君君的小天地（動畫、歌手、演唱會、日本足跡、美食、推薦信箱）
+           更多關於我（動畫、歌手、演唱會、日本足跡、美食、推薦信箱）
            點格子直接在下面展開；內容在 me/data.js，樣式 me/me.css，程式 me/me.js
            ================================ -->
 
-      <section class="me" id="me" aria-label="君君的小天地">
+      <section class="me" id="me" aria-label="更多關於我">
 
         <div class="me-head">
-          <p class="me-title">君君的小天地</p>
-          <span class="me-sub">點一格看看</span>
+          <p class="me-title">更多關於我</p>
         </div>
 
         <div class="me-tabs" role="tablist">
@@ -761,26 +945,6 @@
 
 
       <!-- ================================
-           小工具（之後新增的工具都放這裡）
-           ================================ -->
-
-      <details class="about tools">
-
-        <summary>小工具</summary>
-
-        <div class="tool-list">
-
-          <a class="tool-item" href="blur/">
-            <span class="tool-name">模糊 / 馬賽克</span>
-            <span class="tool-desc">圖片打碼，名字、臉、個資一抹就看不見</span>
-          </a>
-
-        </div>
-
-      </details>
-
-
-      <!-- ================================
            委託作品（左右滑動，點圖進入相簿）
            作品清單在 gallery/works.js
            ================================ -->
@@ -802,40 +966,25 @@
 
 
       <!-- ================================
-           加好友：點圖示開啟個人檔案，點 ID 複製
+           小工具（之後新增的工具都放這裡）
            ================================ -->
 
-      <section class="friends">
+      <details class="about tools">
 
-        <p class="friends-title">一起玩！加好友</p>
+        <summary>小工具</summary>
 
-        <div class="friend-row">
+        <div class="tool-list">
 
-          <div class="friend steam">
-            <a class="logo" href="https://steamcommunity.com/profiles/76561198371689860" target="_blank" rel="noopener" aria-label="開啟 Steam 個人檔案加好友">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11.979 0C5.678 0 .511 4.86.022 11.037l6.432 2.658c.545-.371 1.203-.59 1.912-.59.063 0 .125.004.188.006l2.861-4.142V8.91c0-2.495 2.028-4.524 4.524-4.524 2.494 0 4.524 2.031 4.524 4.527s-2.03 4.525-4.524 4.525h-.105l-4.076 2.911c0 .052.004.105.004.159 0 1.875-1.515 3.396-3.39 3.396-1.635 0-3.016-1.173-3.331-2.727L.436 15.27C1.862 20.307 6.486 24 11.979 24c6.627 0 11.999-5.373 11.999-12S18.605 0 11.979 0zM7.54 18.21l-1.473-.61c.262.543.714.999 1.314 1.25 1.297.539 2.793-.076 3.332-1.375.263-.63.264-1.319.005-1.949s-.75-1.121-1.377-1.383c-.624-.26-1.29-.249-1.878-.03l1.523.63c.956.4 1.409 1.5 1.009 2.455-.397.957-1.497 1.41-2.454 1.012H7.54zm11.415-9.303c0-1.662-1.353-3.015-3.015-3.015-1.665 0-3.015 1.353-3.015 3.015 0 1.665 1.35 3.015 3.015 3.015 1.663 0 3.015-1.35 3.015-3.015zm-5.273-.005c0-1.252 1.013-2.266 2.265-2.266 1.249 0 2.266 1.014 2.266 2.266 0 1.251-1.017 2.265-2.266 2.265-1.253 0-2.265-1.014-2.265-2.265z"/></svg>
-            </a>
-            <span class="name">Steam 好友代碼</span>
-            <button class="id" type="button" data-copy="411424132" data-label="Steam 好友代碼" aria-label="複製 Steam 好友代碼 411424132">411424132 <span class="copy-ico" aria-hidden="true">⧉</span></button>
-          </div>
-
-          <div class="friend discord">
-            <a class="logo" href="https://discord.com/users/1365516962880290856" target="_blank" rel="noopener" aria-label="開啟 Discord 個人檔案加好友">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg>
-            </a>
-            <span class="name">Discord</span>
-            <button class="id" type="button" data-copy="jyunwg134" data-label="Discord 使用者名稱" aria-label="複製 Discord 使用者名稱 jyunwg134">jyunwg134 <span class="copy-ico" aria-hidden="true">⧉</span></button>
-          </div>
+          <a class="tool-item" href="blur/">
+            <span class="tool-name">模糊 / 馬賽克</span>
+            <span class="tool-desc">圖片打碼，名字、臉、個資一抹就看不見</span>
+          </a>
 
         </div>
 
-        <p class="copy-hint">點圖示直接加好友・點 ID 可以複製</p>
-
-      </section>
+      </details>
 
 
-      <div class="footer">
-        © <span id="y"></span> JYUN · GitHub Pages
       </div>
 
     </main>
@@ -844,6 +993,22 @@
 
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+
+  <!-- 委託作品：點縮圖在首頁浮動顯示大圖 -->
+  <div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="委託作品大圖" hidden>
+    <div class="lb-top">
+      <span class="lb-index" id="lbIndex"></span>
+      <a class="lb-all" href="gallery/">查看全部 ›</a>
+      <button class="lb-btn" id="lbClose" type="button" aria-label="關閉">✕</button>
+    </div>
+    <div class="lb-stage" id="lbStage">
+      <img id="lbImg" alt="" />
+      <button class="lb-btn lb-prev" id="lbPrev" type="button" aria-label="上一張">‹</button>
+      <button class="lb-btn lb-next" id="lbNext" type="button" aria-label="下一張">›</button>
+    </div>
+    <div class="lb-info" id="lbInfo"></div>
+  </div>
 
 
   <script src="me/data.js"></script>
@@ -863,6 +1028,100 @@
       a.append(img);
       document.getElementById("worksStrip").append(a);
     });
+
+    // 點縮圖：在首頁浮動顯示大圖（不跳頁）；「查看全部」才去相簿頁
+    (() => {
+      const works = window.WORKS || [];
+      const lb = document.getElementById("lb");
+      const img = document.getElementById("lbImg");
+      const info = document.getElementById("lbInfo");
+      const idx = document.getElementById("lbIndex");
+      let cur = -1, lastFocus = null;
+
+      function show(i) {
+        cur = (i + works.length) % works.length;
+        const w = works[cur];
+        img.src = `gallery/img/${w.file}`;
+        img.alt = w.title || `委託作品 ${cur + 1}`;
+        idx.textContent = `${cur + 1} / ${works.length}`;
+        info.textContent = "";
+        if (w.title) { const t = document.createElement("strong"); t.textContent = w.title; info.append(t); }
+        if (w.artist) {
+          info.append("繪師：");
+          if (/^https?:\/\//.test(w.link || "")) {
+            const a = document.createElement("a");
+            a.href = w.link; a.target = "_blank"; a.rel = "noopener"; a.textContent = w.artist;
+            info.append(a);
+          } else {
+            info.append(w.artist);
+          }
+        }
+        [cur - 1, cur + 1].forEach((k) => {
+          const n = works[(k + works.length) % works.length];
+          if (n) new Image().src = `gallery/img/${n.file}`;
+        });
+      }
+
+      function open(i) {
+        lastFocus = document.activeElement;
+        show(i);
+        lb.hidden = false;
+        document.body.style.overflow = "hidden";
+        document.getElementById("lbClose").focus();
+      }
+
+      function close() {
+        lb.hidden = true;
+        document.body.style.overflow = "";
+        cur = -1;
+        if (lastFocus) lastFocus.focus();
+      }
+
+      document.getElementById("worksStrip").addEventListener("click", (e) => {
+        const a = e.target.closest("a");
+        if (!a) return;
+        e.preventDefault();
+        open([...a.parentNode.children].indexOf(a));
+      });
+
+      document.getElementById("lbClose").addEventListener("click", close);
+      document.getElementById("lbPrev").addEventListener("click", () => show(cur - 1));
+      document.getElementById("lbNext").addEventListener("click", () => show(cur + 1));
+      document.getElementById("lbStage").addEventListener("click", (e) => {
+        if (e.target.id === "lbStage") close();
+      });
+      document.addEventListener("keydown", (e) => {
+        if (cur < 0) return;
+        if (e.key === "Escape") close();
+        else if (e.key === "ArrowLeft") show(cur - 1);
+        else if (e.key === "ArrowRight") show(cur + 1);
+      });
+
+      // 手機左右滑換圖
+      let sx = null, sy = 0;
+      const stage = document.getElementById("lbStage");
+      stage.addEventListener("touchstart", (e) => {
+        if (e.touches.length !== 1) { sx = null; return; }
+        sx = e.touches[0].clientX; sy = e.touches[0].clientY;
+      }, { passive: true });
+      stage.addEventListener("touchmove", (e) => {
+        if (sx === null || e.touches.length !== 1) return;
+        const dx = e.touches[0].clientX - sx;
+        if (Math.abs(dx) > Math.abs(e.touches[0].clientY - sy)) {
+          img.style.transition = "none";
+          img.style.transform = `translateX(${dx * 0.6}px)`;
+        }
+      }, { passive: true });
+      stage.addEventListener("touchend", (e) => {
+        if (sx === null) return;
+        const t = e.changedTouches[0];
+        const dx = t.clientX - sx, dy = t.clientY - sy;
+        img.style.transition = "";
+        img.style.transform = "";
+        if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.2) show(cur + (dx < 0 ? 1 : -1));
+        sx = null;
+      });
+    })();
 
     // 電腦版：箭頭按鈕、滑鼠滾輪也能左右捲
     (() => {
