@@ -356,8 +356,6 @@ button { font: inherit; }
 .info-card div:last-child { border-bottom: 0; }
 .info-card dt { color: var(--muted); font-size: 13px; white-space: nowrap; }
 .info-card dd { margin: 0; text-align: right; font-size: 14px; font-weight: 600; }
-.shift-link { color: inherit; text-decoration: none; border-bottom: 1px dashed rgba(255, 255, 255, .3); }
-.shift-link:hover { color: #7dd3fc; }
 .goal-n { display: inline-block; margin-left: 4px; font-variant-numeric: tabular-nums; text-decoration: none; }
 
 /* ---------- 關於我：興趣卡片（三欄各自往下排，不會留空白） ---------- */
