@@ -238,3 +238,55 @@ a.me-item:hover { border-color: rgba(255, 255, 255, .2); background: rgba(255, 2
   .me-map { gap: 2px; }
   .me-pref { border-radius: 3px; }
 }
+
+
+/* ---------- 關於我頁面的興趣小卡：精簡清單 ---------- */
+.me-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+  color: #cbd5e1;
+}
+
+.me-list li { line-height: 1.5; }
+.me-list a { color: #cbd5e1; text-decoration: none; }
+.me-list a:hover { color: #7dd3fc; }
+
+/* 遊戲：名稱、伺服器、ID（點 ID 複製） */
+.me-list.games { gap: 8px; }
+.me-list.games li { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+.me-list.games .name { font-weight: 700; color: #fff; }
+.me-list.games .info { font-size: 12px; color: var(--muted); }
+
+.me-id {
+  padding: 1px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .12);
+  background: rgba(255, 255, 255, .05);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.me-id::after { content: " ⧉"; color: var(--muted); }
+.me-id:hover { background: rgba(255, 255, 255, .1); }
+
+/* 演唱會：日期＋名稱，一行一場 */
+.me-sub-h.soon { color: #fbbf24; }
+.i-card .me-sub-h { margin: 4px 0 6px; font-size: 13px; color: var(--muted); }
+.i-card .me-sub-h.soon { color: #fbbf24; }
+.i-card .me-sub-h ~ .me-sub-h { margin-top: 14px; }
+
+.me-concerts { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+.me-concerts li { display: grid; grid-template-columns: 5.6em minmax(0, 1fr); gap: 8px; font-size: 13.5px; line-height: 1.45; }
+.me-concerts .d { color: var(--muted); font-variant-numeric: tabular-nums; }
+.me-concerts .m { display: flex; flex-direction: column; }
+.me-concerts .t { color: #e2e8f0; }
+.me-concerts .a { font-size: 12px; color: var(--muted); }
+.me-concerts li.upcoming .d { color: #fbbf24; }
+
+.i-card .me-fav-note { margin: -4px 0 8px; font-size: 12px; }
