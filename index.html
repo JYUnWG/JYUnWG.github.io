@@ -6,8 +6,9 @@
   <title>君君(Jyun) 傳送門</title>
   <meta name="description" content="君君 JYUN 的個人網站：自我介紹、社群連結、委託作品、日本足跡" />
   <meta name="theme-color" content="#0b1220" />
-  <link rel="stylesheet" href="site.css" />
-  <link rel="stylesheet" href="me/me.css" />
+  <!-- 版本號 ?v=…：改了 CSS / JS 就把數字改大，瀏覽器才會馬上抓新檔，不會用舊的快取 -->
+  <link rel="stylesheet" href="site.css?v=2026121201" />
+  <link rel="stylesheet" href="me/me.css?v=2026121201" />
 </head>
 
 <body>
@@ -217,7 +218,7 @@
 
             <dl class="info-card">
               <div><dt data-i18n="info.nick">暱稱</dt><dd data-i18n="info.nickV">君君・ｗ君</dd></div>
-              <div><dt data-i18n="info.hours">出沒時間</dt><dd data-me="shiftNow"></dd></div>
+              <div><dt data-i18n="info.hours">今天上班時間</dt><dd data-me="shiftNow"></dd></div>
               <div><dt data-i18n="info.goal">目標</dt><dd><span data-i18n="info.goalV">踏遍日本 47 都道府縣</span> <a href="#japan" class="goal-n"><span data-stat="prefs">0</span> / 47</a></dd></div>
             </dl>
 
@@ -306,10 +307,10 @@
   </div>
 
 
-  <script src="me/data.js"></script>
-  <script src="me/me.js"></script>
-  <script src="gallery/works.js"></script>
-  <script src="site.js"></script>
+  <script src="me/data.js?v=2026121201"></script>
+  <script src="me/me.js?v=2026121201"></script>
+  <script src="gallery/works.js?v=2026121201"></script>
+  <script src="site.js?v=2026121201"></script>
 
 </body>
 </html>
