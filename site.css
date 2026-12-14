@@ -316,6 +316,11 @@ button { font: inherit; }
 /* 右欄：小資料卡＋獸設 */
 .intro-side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 
+/* 電腦版：自我介紹比較長，右欄捲動時黏住，跟著畫面走 */
+@media (min-width: 960px) {
+  .intro-side { position: sticky; top: var(--gap); }
+}
+
 .sona-card {
   margin: 0;
   padding: 12px 14px 12px;
@@ -645,17 +650,25 @@ button { font: inherit; }
 
   .social::-webkit-scrollbar { display: none; }
 
-  .social a {
-    flex: none;
-    gap: 6px;
-    padding: 5px 10px 5px 5px;
-    border-radius: 999px;
-    border: 1px solid var(--line);
-    font-size: 13px;
+  /* 五個平均分一排：圖示在上、名稱在下，不用左右滑也看得到全部 */
+  .social {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    overflow: visible;
   }
 
-  .s-ico { width: 22px; height: 22px; border-radius: 50%; }
-  .s-ico svg { width: 13px; height: 13px; }
+  .social a {
+    flex-direction: column;
+    gap: 4px;
+    padding: 6px 2px;
+    border-radius: 12px;
+    font-size: 11px;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .s-ico { width: 32px; height: 32px; border-radius: 50%; }
+  .s-ico svg { width: 17px; height: 17px; }
 
   .menu {
     position: sticky;
@@ -689,7 +702,7 @@ button { font: inherit; }
   .intro-side { display: contents; }
   .info-card { order: -1; }
   .sona-card { order: 1; }
-  .sona-foot { order: 2; }
+  .sona-foot { order: 2; margin: 0; padding: 2px 4px; }
   .about-box { padding: 2px 14px 16px; }
   .about-content { font-size: 15px; }
 

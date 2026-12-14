@@ -10,6 +10,7 @@
   const D = window.ME_DATA || {};
   const NAMES = D.names || {};
   let LANG = "zh";
+  let concertsOpen = false; // 演唱會「看過了」是否展開（切換語言時保留）
 
   // ---------- 介面文字 ----------
   const T = {
@@ -19,6 +20,8 @@
       favSingers: "以下都是我大推的歌手！",
       upcoming: "即將參加",
       past: "看過了",
+      showAll: (n) => `展開全部（${n}）`,
+      showLess: "收起",
       soon: "即將參加",
       copyHint: "點 ID 可以複製",
       japanGoal: (n) => (n ? `去了 ${n} 次日本・目標踏遍 47 都道府縣` : "目標：踏遍日本 47 個都道府縣"),
@@ -47,6 +50,8 @@
       favSingers: "All of these are my top picks!",
       upcoming: "Upcoming",
       past: "Attended",
+      showAll: (n) => `Show all (${n})`,
+      showLess: "Show less",
       soon: "Upcoming",
       copyHint: "Tap an ID to copy",
       japanGoal: (n) => (n ? `${n} trips to Japan・Goal: all 47 prefectures` : "Goal: visit all 47 prefectures"),
@@ -75,6 +80,8 @@
       favSingers: "ぜんぶ激推しのアーティストです！",
       upcoming: "これから参加",
       past: "参加済み",
+      showAll: (n) => `すべて表示（${n}）`,
+      showLess: "閉じる",
       soon: "参加予定",
       copyHint: "IDをタップでコピー",
       japanGoal: (n) => (n ? `日本旅行 ${n} 回・目標は47都道府県制覇` : "目標：47都道府県制覇"),
@@ -293,17 +300,31 @@
         if (!list.length) return;
         body.append(el("h4", "me-sub-h" + (upcoming ? " soon" : ""), `${title}・${list.length}`));
         const ul = el("ul", "me-concerts");
-        list.forEach((c) => {
+        // 看過的只先顯示最近幾場，其他的按「展開全部」才出現
+        const LIMIT = 3;
+        const fold = !upcoming && list.length > LIMIT + 1;
+        list.forEach((c, i) => {
           const li = el("li", upcoming ? "upcoming" : "");
+          if (fold && i >= LIMIT) { li.classList.add("more"); li.hidden = !concertsOpen; }
           li.append(el("span", "d", fmtDate(c.date)));
-          const main = el("span", "m");
-          main.append(el("span", "t", c.title || ""));
+          li.append(el("span", "t", c.title || ""));
           const sub = [nm(c.artist), nm(c.place)].filter(Boolean).join("・");
-          if (sub) main.append(el("span", "a", sub));
-          li.append(main);
+          if (sub) li.append(el("span", "a", sub));
           ul.append(li);
         });
         body.append(ul);
+        if (fold) {
+          const btn = el("button", "me-more");
+          btn.type = "button";
+          const sync = () => {
+            btn.textContent = concertsOpen ? t().showLess : t().showAll(list.length);
+            btn.setAttribute("aria-expanded", String(concertsOpen));
+            ul.querySelectorAll("li.more").forEach((li) => { li.hidden = !concertsOpen; });
+          };
+          btn.addEventListener("click", () => { concertsOpen = !concertsOpen; sync(); });
+          sync();
+          body.append(btn);
+        }
       }
 
       group(t().upcoming, next, true);

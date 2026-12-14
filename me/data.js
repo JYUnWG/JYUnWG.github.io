@@ -63,6 +63,7 @@ window.ME_DATA = {
     { title: "獵人", fav: true },
     { title: "OVERLORD", fav: true },
     { title: "來自深淵", fav: true },
+    { title: "藥師少女的獨語", fav: true },
   ],
 
   /* ---------- 喜歡的歌手 ----------
@@ -170,6 +171,7 @@ window.ME_DATA = {
     "獵人": { en: "Hunter x Hunter", ja: "HUNTER×HUNTER" },
     "OVERLORD": { en: "Overlord", ja: "オーバーロード" },
     "來自深淵": { en: "Made in Abyss", ja: "メイドインアビス" },
+    "藥師少女的獨語": { en: "The Apothecary Diaries", ja: "薬屋のひとりごと" },
     "ずっと真夜中でいいのに。": { en: "ZUTOMAYO", ja: "ずっと真夜中でいいのに。" },
     "優里": { en: "Yuuri", ja: "優里" },
     "米津玄師": { en: "Kenshi Yonezu", ja: "米津玄師" },
