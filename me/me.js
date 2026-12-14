@@ -307,10 +307,7 @@
           const li = el("li", upcoming ? "upcoming" : "");
           if (fold && i >= LIMIT) { li.classList.add("more"); li.hidden = !concertsOpen; }
           li.append(el("span", "d", fmtDate(c.date)));
-          const tt = el("span", "t");
-          if (c.who) tt.append(el("b", "who", c.who), " ");
-          tt.append(c.title || "");
-          li.append(tt);
+          li.append(el("span", "t", [c.who, c.title].filter(Boolean).join(" ")));
           ul.append(li);
         });
         body.append(ul);
