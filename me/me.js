@@ -308,8 +308,6 @@
           if (fold && i >= LIMIT) { li.classList.add("more"); li.hidden = !concertsOpen; }
           li.append(el("span", "d", fmtDate(c.date)));
           li.append(el("span", "t", c.title || ""));
-          const sub = [nm(c.artist), nm(c.place)].filter(Boolean).join("・");
-          if (sub) li.append(el("span", "a", sub));
           ul.append(li);
         });
         body.append(ul);
