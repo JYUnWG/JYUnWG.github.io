@@ -93,15 +93,16 @@ window.ME_DATA = {
      artist : 歌手
      place  : 城市或場地
      note   : 一句心得（可留空）
+     who    : 標題看不出是誰的演唱會時才填，會顯示在標題前面（可留空）
 
      範例：
      { date: "2025-05-17", title: "演唱會名稱", artist: "歌手", place: "台北", note: "" },
   */
   concerts: [
-    { date: "2026-05-16", title: "INTENSE II坐・ZOMBIE CRAB LABO（TAIPEI）", artist: "ずっと真夜中でいいのに。", place: "台北" },
-    { date: "2026-05-17", title: "INTENSE II坐・ZOMBIE CRAB LABO（TAIPEI）", artist: "ずっと真夜中でいいのに。", place: "台北" },
-    { date: "2026-06-03", title: "INTENSE II坐・ZOMBIE CRAB LABO（横浜）", artist: "ずっと真夜中でいいのに。", place: "橫濱" },
-    { date: "2026-10-11", title: "「文禍伝雷」奈良・平城京", artist: "ずっと真夜中でいいのに。", place: "奈良" },
+    { date: "2026-05-16", who: "ZUTOMAYO", title: "INTENSE II坐・ZOMBIE CRAB LABO（TAIPEI）", artist: "ずっと真夜中でいいのに。", place: "台北" },
+    { date: "2026-05-17", who: "ZUTOMAYO", title: "INTENSE II坐・ZOMBIE CRAB LABO（TAIPEI）", artist: "ずっと真夜中でいいのに。", place: "台北" },
+    { date: "2026-06-03", who: "ZUTOMAYO", title: "INTENSE II坐・ZOMBIE CRAB LABO（横浜）", artist: "ずっと真夜中でいいのに。", place: "橫濱" },
+    { date: "2026-10-11", who: "ZUTOMAYO", title: "「文禍伝雷」奈良・平城京", artist: "ずっと真夜中でいいのに。", place: "奈良" },
     { date: "2027-05-12", title: "ZUTOMAYO Hall Tour 2027「アピクラ電機」", artist: "ずっと真夜中でいいのに。", place: "" },
     { date: "2026-04-11", title: "BanG Dream! Special LIVE in TAIPEI", artist: "BanG Dream!", place: "台北" },
     { date: "2026-06-16", title: "LiSA－LiVE is Smile Always～15～ in Taipei", artist: "LiSA", place: "台北" },
