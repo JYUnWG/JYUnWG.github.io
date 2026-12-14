@@ -17,6 +17,7 @@ window.ME_DATA = {
   */
   games: [
     { name: "FF14", info: "繁中・鳳凰", id: "W君" },
+    { name: "FF14", info: "國際服・Typhoon", id: "Woo Jyun" },
     { name: "英雄聯盟", info: "", id: "福樂鈣多多#tw2" },
     { name: "激鬥峽谷", info: "", id: "君君ッ" },
     { name: "世界計畫", info: "", id: "" },
@@ -184,6 +185,7 @@ window.ME_DATA = {
     "激鬥峽谷": { en: "League of Legends: Wild Rift", ja: "ワイルドリフト" },
     "世界計畫": { en: "Project SEKAI", ja: "プロジェクトセカイ" },
     "繁中・鳳凰": { en: "Traditional Chinese server・Phoenix", ja: "繁体字版・鳳凰サーバー" },
+    "國際服・Typhoon": { en: "Global server・Typhoon", ja: "グローバル版・Typhoon" },
     "台北": { en: "Taipei", ja: "台北" },
     "橫濱": { en: "Yokohama", ja: "横浜" },
     "奈良": { en: "Nara", ja: "奈良" },
