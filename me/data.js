@@ -17,10 +17,11 @@ window.ME_DATA = {
   */
   games: [
     { name: "FF14", info: "繁中・鳳凰", id: "W君" },
+    { name: "FF14", info: "國際服・Typhoon", id: "Woo Jyun" },
     { name: "英雄聯盟", info: "", id: "福樂鈣多多#tw2" },
     { name: "激鬥峽谷", info: "", id: "君君ッ" },
     { name: "世界計畫", info: "", id: "" },
-    { name: "Shadowverse", info: "", id: "" },
+    { name: "Shadowverse: Worlds Beyond", info: "", id: "" },
   ],
 
   /* ---------- 出沒時間（輪班） ----------
@@ -63,6 +64,7 @@ window.ME_DATA = {
     { title: "獵人", fav: true },
     { title: "OVERLORD", fav: true },
     { title: "來自深淵", fav: true },
+    { title: "藥師少女的獨語", fav: true },
   ],
 
   /* ---------- 喜歡的歌手 ----------
@@ -92,15 +94,16 @@ window.ME_DATA = {
      artist : 歌手
      place  : 城市或場地
      note   : 一句心得（可留空）
+     who    : 標題看不出是誰的演唱會時才填，會顯示在標題前面（可留空）
 
      範例：
      { date: "2025-05-17", title: "演唱會名稱", artist: "歌手", place: "台北", note: "" },
   */
   concerts: [
-    { date: "2026-05-16", title: "INTENSE II坐・ZOMBIE CRAB LABO（TAIPEI）", artist: "ずっと真夜中でいいのに。", place: "台北" },
-    { date: "2026-05-17", title: "INTENSE II坐・ZOMBIE CRAB LABO（TAIPEI）", artist: "ずっと真夜中でいいのに。", place: "台北" },
-    { date: "2026-06-03", title: "INTENSE II坐・ZOMBIE CRAB LABO（横浜）", artist: "ずっと真夜中でいいのに。", place: "橫濱" },
-    { date: "2026-10-11", title: "「文禍伝雷」奈良・平城京", artist: "ずっと真夜中でいいのに。", place: "奈良" },
+    { date: "2026-05-16", who: "ZUTOMAYO", title: "INTENSE II坐・ZOMBIE CRAB LABO（TAIPEI）", artist: "ずっと真夜中でいいのに。", place: "台北" },
+    { date: "2026-05-17", who: "ZUTOMAYO", title: "INTENSE II坐・ZOMBIE CRAB LABO（TAIPEI）", artist: "ずっと真夜中でいいのに。", place: "台北" },
+    { date: "2026-06-03", who: "ZUTOMAYO", title: "INTENSE II坐・ZOMBIE CRAB LABO（横浜）", artist: "ずっと真夜中でいいのに。", place: "橫濱" },
+    { date: "2026-10-11", who: "ZUTOMAYO", title: "「文禍伝雷」奈良・平城京", artist: "ずっと真夜中でいいのに。", place: "奈良" },
     { date: "2027-05-12", title: "ZUTOMAYO Hall Tour 2027「アピクラ電機」", artist: "ずっと真夜中でいいのに。", place: "" },
     { date: "2026-04-11", title: "BanG Dream! Special LIVE in TAIPEI", artist: "BanG Dream!", place: "台北" },
     { date: "2026-06-16", title: "LiSA－LiVE is Smile Always～15～ in Taipei", artist: "LiSA", place: "台北" },
@@ -170,6 +173,7 @@ window.ME_DATA = {
     "獵人": { en: "Hunter x Hunter", ja: "HUNTER×HUNTER" },
     "OVERLORD": { en: "Overlord", ja: "オーバーロード" },
     "來自深淵": { en: "Made in Abyss", ja: "メイドインアビス" },
+    "藥師少女的獨語": { en: "The Apothecary Diaries", ja: "薬屋のひとりごと" },
     "ずっと真夜中でいいのに。": { en: "ZUTOMAYO", ja: "ずっと真夜中でいいのに。" },
     "優里": { en: "Yuuri", ja: "優里" },
     "米津玄師": { en: "Kenshi Yonezu", ja: "米津玄師" },
@@ -181,6 +185,7 @@ window.ME_DATA = {
     "激鬥峽谷": { en: "League of Legends: Wild Rift", ja: "ワイルドリフト" },
     "世界計畫": { en: "Project SEKAI", ja: "プロジェクトセカイ" },
     "繁中・鳳凰": { en: "Traditional Chinese server・Phoenix", ja: "繁体字版・鳳凰サーバー" },
+    "國際服・Typhoon": { en: "Global server・Typhoon", ja: "グローバル版・Typhoon" },
     "台北": { en: "Taipei", ja: "台北" },
     "橫濱": { en: "Yokohama", ja: "横浜" },
     "奈良": { en: "Nara", ja: "奈良" },
