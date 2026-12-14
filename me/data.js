@@ -21,7 +21,7 @@ window.ME_DATA = {
     { name: "英雄聯盟", info: "", id: "福樂鈣多多#tw2" },
     { name: "激鬥峽谷", info: "", id: "君君ッ" },
     { name: "世界計畫", info: "", id: "" },
-    { name: "Shadowverse", info: "", id: "" },
+    { name: "Shadowverse: Worlds Beyond", info: "", id: "" },
   ],
 
   /* ---------- 出沒時間（輪班） ----------
