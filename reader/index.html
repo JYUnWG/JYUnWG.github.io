@@ -262,17 +262,20 @@
     .resume b { display: block; margin-top: 2px; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
     /* 圖片翻頁（掃描版 PDF、圖片、ZIP / CBZ 漫畫） */
-    .pages { display: none; position: absolute; inset: 0; padding: 10px max(8px, env(safe-area-inset-right)) 10px max(8px, env(safe-area-inset-left)); align-items: center; justify-content: center; }
+    /* 書頁區可以捲動：放大或「符合寬度」時用手指拖動看 */
+    .pages { display: none; position: absolute; inset: 0; overflow: auto; padding: 10px max(8px, env(safe-area-inset-right)) 10px max(8px, env(safe-area-inset-left)); scrollbar-width: thin; overscroll-behavior: contain; }
     body.img .pages { display: flex; }
     body.img .page-box { display: none; }
-    body.img.rtl .pages { flex-direction: row-reverse; }
-    .pages .pg { display: flex; align-items: center; justify-content: center; height: 100%; min-width: 0; }
-    .pages.two .pg { width: 50%; }
-    .pages.two .pg:first-child { justify-content: flex-end; }
-    .pages.two .pg:last-child { justify-content: flex-start; }
-    body.img.rtl .pages.two .pg:first-child { justify-content: flex-start; }
-    body.img.rtl .pages.two .pg:last-child { justify-content: flex-end; }
-    .pages img, .pages canvas { display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; box-shadow: 0 2px 14px rgba(0, 0, 0, .18); user-select: none; -webkit-user-drag: none; }
+    body.img .tap { display: none; } /* 圖片模式自己判斷點哪裡，才不會擋住拖動 */
+    .pages .inner { display: flex; margin: auto; transform-origin: 0 0; }
+    body.img.rtl .pages .inner { flex-direction: row-reverse; }
+    .pages .pg { display: flex; align-items: center; justify-content: center; flex: none; }
+    .pages img, .pages canvas { display: block; box-shadow: 0 2px 14px rgba(0, 0, 0, .18); user-select: none; -webkit-user-drag: none; }
+    body.zoomed .pages { cursor: grab; }
+    .zbtn { min-width: 30px; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--line); font-size: 13px; font-variant-numeric: tabular-nums; }
+    .zbtn:hover { background: var(--line); }
+    .zctl { display: flex; align-items: center; gap: 4px; }
+    @media (max-width: 600px) { body.img .bottom .chap, body.img .bottom .pct { display: none; } body.img .bottom input[type=range] { width: 30vw; } }
     .pages .loading { color: var(--muted); font-size: 14px; }
     body.img .txt-only, body:not(.img) .img-only { display: none; }
     .pdf-only { display: none; }
@@ -338,7 +341,7 @@
         <h2 class="shelf-h" id="shelfH" hidden>書架</h2>
         <ul class="shelf" id="shelf"></ul>
         <p class="note">檔案只在你自己的瀏覽器裡讀取，不會上傳到任何地方。書架和進度存在這個瀏覽器裡，換電腦或清除瀏覽資料就會不見。<br />
-        畫面固定大小，請用「設定」調整字體大小。<br />
+        畫面固定大小：文字書用「設定」調整字體大小；圖片書（掃描版 PDF、漫畫）可以點兩下、兩指縮放或用下方的 ＋／－ 放大，倍率每一頁都一樣，也會記在這本書上。下方的「整頁／符合寬度」可以讓頁面撐滿螢幕寬度，滑到底再往下推就是下一頁。<br />
         翻頁：點畫面左右兩側、左右方向鍵、空白鍵，或在手機上左右滑。點畫面中間可以隱藏上下列。<br />
         翻頁方向可以在「設定」改成「點左邊翻下一頁」（看日漫很方便）；寬螢幕會兩頁並排（第一頁封面自己一頁）。圖片書很大時可能存不進書架，進度一樣會記住，下次重新選檔就能接著看。</p>
       </div>
@@ -362,6 +365,12 @@
     <span id="pageNo"></span>
     <input type="range" id="seek" min="0" max="0" value="0" aria-label="跳到章節" />
     <span class="pct" id="pct">0%</span>
+    <span class="zctl img-only">
+      <button class="zbtn" type="button" id="zOut" aria-label="縮小">－</button>
+      <button class="zbtn" type="button" id="zPct" title="回到原本大小">100%</button>
+      <button class="zbtn" type="button" id="zIn" aria-label="放大">＋</button>
+      <button class="zbtn" type="button" id="zFit" title="整頁／符合寬度">整頁</button>
+    </span>
   </footer>
 
   <!-- 目錄 -->
@@ -390,6 +399,10 @@
       <div class="set">
         <h3>翻頁方向</h3>
         <div class="row" id="dirRow"></div>
+      </div>
+      <div class="set img-only">
+        <h3>頁面大小（每一頁都一樣，記在這本書上）</h3>
+        <div class="row" id="fitRow"></div>
       </div>
       <div class="set img-only">
         <h3>版面</h3>
@@ -650,25 +663,33 @@
       while (map.size > max) { const k = map.keys().next().value; if (drop) drop(map.get(k)); map.delete(k); }
     }
 
-    async function pageEl(i, w, h) {
+    // 每一頁要畫多大：tw × th 的框（th = Infinity 表示只看寬度）
+    const fitSize = (nw, nh, tw, th) => { const k = Math.min(tw / nw, th / nh); return [Math.max(1, Math.round(nw * k)), Math.max(1, Math.round(nh * k))]; };
+
+    async function pageEl(i, tw, th) {
       if (book.kind === "images") {
         let u = urlCache.get(i);
         if (!u) { u = URL.createObjectURL(book.files[i].blob); lru(urlCache, i, u, 16, (x) => URL.revokeObjectURL(x)); }
         const img = new Image();
         img.decoding = "async"; img.alt = `第 ${i + 1} 頁`; img.src = u; img.draggable = false;
         try { await img.decode(); } catch (e) {}
+        const [w, h] = fitSize(img.naturalWidth || 800, img.naturalHeight || 1200, tw, th);
+        img.style.width = w + "px"; img.style.height = h + "px";
         return img;
       }
-      const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
-      const key = `${i}|${Math.round(w)}x${Math.round(h)}|${dpr}`;
+      // PDF：照放大後的大小重新畫，字才會清楚
+      let dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      const key = `${i}|${Math.round(tw)}x${Math.round(th)}|${dpr}`;
       if (cvCache.has(key)) return cvCache.get(key);
       const page = await pdfDoc.getPage(i + 1);
       const v1 = page.getViewport({ scale: 1 });
-      const scale = Math.min(w / v1.width, h / v1.height) * dpr;
-      const vp = page.getViewport({ scale });
+      const [w, h] = fitSize(v1.width, v1.height, tw, th);
+      // 太大的畫布手機會畫不出來，限制在 1600 萬像素以內
+      dpr = Math.min(dpr, Math.sqrt(16e6 / (w * h)));
+      const vp = page.getViewport({ scale: (w / v1.width) * dpr });
       const cv = document.createElement("canvas");
       cv.width = Math.floor(vp.width); cv.height = Math.floor(vp.height);
-      cv.style.width = cv.width / dpr + "px"; cv.style.height = cv.height / dpr + "px";
+      cv.style.width = w + "px"; cv.style.height = h + "px";
       cv.setAttribute("aria-label", `第 ${i + 1} 頁`);
       await page.render({ canvasContext: cv.getContext("2d"), viewport: vp, canvas: cv }).promise;
       page.cleanup();
@@ -676,28 +697,82 @@
       return cv;
     }
 
-    async function showGroup(i) {
+    // ---------- 放大縮小（只放大書頁，畫面其他地方不動；倍率每一頁都一樣，記在這本書上） ----------
+    let zoom = 1;          // 1 = 剛好一頁（或剛好寬度）
+    let fit = "page";      // "page" 整頁、"width" 符合寬度
+    const ZMIN = 1, ZMAX = 5;
+    const pagesEl = $("pages");
+
+    function boxSize() {
+      const cs = getComputedStyle(pagesEl);
+      const W = pagesEl.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      const H = pagesEl.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+      const slotW = isDouble() ? W / 2 : W;
+      return { tw: slotW * zoom, th: fit === "width" ? Infinity : H * zoom };
+    }
+
+    function zoomUI() {
+      $("zPct").textContent = Math.round(zoom * 100) + "%";
+      $("zFit").textContent = fit === "width" ? "符合寬度" : "整頁";
+      document.body.classList.toggle("zoomed", zoom > 1.01);
+      document.querySelectorAll("#fitRow button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === fit)));
+    }
+
+    function saveZoom() { if (!book) return; book.zoom = zoom; book.fit = fit; dbPut(book).catch(() => {}); }
+
+    // 以畫面上 (cx, cy) 這一點為中心放大，放大後那一點還在原來的位置
+    async function zoomTo(z, cx, cy) {
+      z = Math.max(ZMIN, Math.min(ZMAX, Math.round(z * 100) / 100));
+      if (Math.abs(z - zoom) < 0.01) return;
+      const r = pagesEl.getBoundingClientRect();
+      if (cx == null) { cx = r.left + r.width / 2; cy = r.top + r.height / 2; }
+      const inner = pagesEl.querySelector(".inner");
+      let rx = 0.5, ry = 0.5;
+      if (inner) { const ir = inner.getBoundingClientRect(); rx = (cx - ir.left) / ir.width; ry = (cy - ir.top) / ir.height; }
+      zoom = z;
+      zoomUI(); saveZoom();
+      await showGroup(pg, { keepScroll: true });
+      const inner2 = pagesEl.querySelector(".inner");
+      if (!inner2) return;
+      const ir2 = inner2.getBoundingClientRect();
+      pagesEl.scrollLeft += ir2.left + rx * ir2.width - cx;
+      pagesEl.scrollTop += ir2.top + ry * ir2.height - cy;
+    }
+    const zoomBy = (k, cx, cy) => zoomTo(zoom * k, cx, cy);
+
+    function setFit(v) { fit = v; zoom = 1; zoomUI(); saveZoom(); showGroup(pg, { start: true }); }
+
+    // 翻頁後回到新頁的開頭：上面、左邊（點左邊翻頁的書從右邊開始）
+    function scrollStart(bottom) {
+      pagesEl.scrollTop = bottom ? pagesEl.scrollHeight : 0;
+      pagesEl.scrollLeft = rtl() ? pagesEl.scrollWidth : 0;
+    }
+
+    async function showGroup(i, opt) {
+      opt = opt || {};
       const token = ++showToken;
-      const box2 = $("pages");
       const grp = groupOf(Math.max(0, Math.min(nPages - 1, i)));
       pg = grp[0];
-      box2.classList.toggle("two", grp.length === 2 || (isDouble() && pg > 0));
-      const W = box2.clientWidth - 16, H = box2.clientHeight - 20;
-      const w = isDouble() ? W / 2 : W;
+      const { tw, th } = boxSize();
       updateBar();
       savePos();
-      const slots = grp.map(() => { const d = document.createElement("div"); d.className = "pg"; return d; });
-      if (!box2.children.length) { const l = document.createElement("div"); l.className = "loading"; l.textContent = "載入中…"; box2.append(l); }
-      const els = await Promise.all(grp.map((k) => pageEl(k, w, H).catch(() => { const e = document.createElement("div"); e.className = "loading"; e.textContent = `第 ${k + 1} 頁讀不出來`; return e; })));
+      if (!pagesEl.children.length) { const l = document.createElement("div"); l.className = "loading inner"; l.textContent = "載入中…"; pagesEl.append(l); }
+      const els = await Promise.all(grp.map((k) => pageEl(k, tw, th).catch(() => { const e = document.createElement("div"); e.className = "loading"; e.textContent = `第 ${k + 1} 頁讀不出來`; return e; })));
       if (token !== showToken) return;
-      els.forEach((e, k) => slots[k].append(e));
-      box2.replaceChildren(...slots);
+      const inner = document.createElement("div");
+      inner.className = "inner";
+      els.forEach((e) => { const d = document.createElement("div"); d.className = "pg"; d.append(e); inner.append(d); });
+      const sl = pagesEl.scrollLeft, st = pagesEl.scrollTop;
+      pagesEl.replaceChildren(inner);
+      if (opt.keepScroll) { pagesEl.scrollLeft = sl; pagesEl.scrollTop = st; }
+      else scrollStart(opt.bottom);
       // 先把下一組準備好，翻頁比較順
       const nx = grp[grp.length - 1] + 1;
-      if (nx < nPages) groupOf(nx).forEach((k) => pageEl(k, w, H).catch(() => {}));
+      if (nx < nPages) groupOf(nx).forEach((k) => pageEl(k, tw, th).catch(() => {}));
     }
 
     async function openImgBook() {
+      zoom = book.zoom || 1; fit = book.fit || "page"; zoomUI();
       urlCache.forEach((u) => URL.revokeObjectURL(u)); urlCache.clear(); cvCache.clear();
       if (pdfTask) { pdfTask.destroy().catch(() => {}); pdfTask = null; pdfDoc = null; }
       if (book.kind === "images") nPages = book.files.length;
@@ -844,14 +919,14 @@
     }
 
     function next() {
-      if (isImg()) { const g = groupOf(pg); const n = g[g.length - 1] + 1; return n < nPages ? showGroup(n) : toast("已經是最後一頁了"); }
+      if (isImg()) { const g = groupOf(pg); const n = g[g.length - 1] + 1; return n < nPages ? showGroup(n, { start: true }) : toast("已經是最後一頁了"); }
       if (S.mode === "scroll") { box.scrollBy({ top: box.clientHeight * 0.9, behavior: "smooth" }); return; }
       if (page < pages - 1) go(page + 1);
       else if (ch < chaps.length - 1) render({ ch: ch + 1, p: 0 });
       else toast("已經是最後一頁了");
     }
-    function prev() {
-      if (isImg()) return pg > 0 ? showGroup(groupStart(pg - 1)) : toast("已經是第一頁了");
+    function prev(fromBottom) {
+      if (isImg()) return pg > 0 ? showGroup(groupStart(pg - 1), { start: true, bottom: fromBottom }) : toast("已經是第一頁了");
       if (S.mode === "scroll") { box.scrollBy({ top: -box.clientHeight * 0.9, behavior: "smooth" }); return; }
       if (page > 0) go(page - 1);
       else if (ch > 0) render({ ch: ch - 1, p: -1 });
@@ -1193,7 +1268,7 @@
       $("pages").replaceChildren();
       const saved = [keep, b.posImg, b.pos].find((x) => x && x.pg != null);
       const p = saved ? saved.pg : 0;
-      requestAnimationFrame(() => showGroup(groupStart(p)));
+      requestAnimationFrame(() => showGroup(groupStart(p), { start: true }));
     }
 
     // 書名、按鈕、書籤這些兩種模式共用的部分
@@ -1347,7 +1422,7 @@
     // ---------- 畫面固定，不能放大縮小 ----------
     ["gesturestart", "gesturechange"].forEach((t) => document.addEventListener(t, (e) => e.preventDefault()));
     document.addEventListener("touchmove", (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
-    window.addEventListener("wheel", (e) => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
+    window.addEventListener("wheel", (e) => { if (e.ctrlKey) e.preventDefault(); }, { passive: false }); // 圖片模式的 Ctrl＋滾輪改成放大書頁（在下面）
     document.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && ["+", "=", "-", "0"].includes(e.key)) e.preventDefault(); });
 
     // ---------- 抽屜、提示 ----------
@@ -1390,35 +1465,155 @@
     $("tapMid").onclick = () => document.body.classList.toggle("immersive");
     box.addEventListener("scroll", () => { if (S.mode === "scroll" && book) { updateBar(); savePos(); } }, { passive: true });
 
-    // 手機左右滑
-    let sx = 0, sy = 0;
-    $("viewer").addEventListener("touchstart", (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+    // ---------- 圖片模式：點、點兩下、兩指縮放、拖動、滑到底翻頁 ----------
+    const canScrollX = () => pagesEl.scrollWidth > pagesEl.clientWidth + 2;
+    const canScrollY = () => pagesEl.scrollHeight > pagesEl.clientHeight + 2;
+    const atTop = () => pagesEl.scrollTop <= 2;
+    const atBottom = () => pagesEl.scrollTop + pagesEl.clientHeight >= pagesEl.scrollHeight - 2;
+
+    // 點一下：左右兩側翻頁、中間隱藏上下列；放大時點兩側不翻頁（避免拖動時翻走）
+    // 點兩下：放大到 2.5 倍／回到原本大小
+    let tapT = 0, lastTap = null;
+    function singleTap(x) {
+      const r = $("viewer").getBoundingClientRect();
+      const rel = (x - r.left) / r.width;
+      if (rel > 0.3 && rel < 0.7) return document.body.classList.toggle("immersive");
+      if (zoom > 1.01) return;
+      rel <= 0.3 ? goLeft() : goRight();
+    }
+    pagesEl.addEventListener("click", (e) => {
+      if (!isImg()) return;
+      const now = Date.now();
+      if (lastTap && now - lastTap.t < 320 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 40) {
+        clearTimeout(tapT); lastTap = null;
+        return zoom > 1.01 ? zoomTo(1, e.clientX, e.clientY) : zoomTo(2.5, e.clientX, e.clientY);
+      }
+      lastTap = { t: now, x: e.clientX, y: e.clientY };
+      clearTimeout(tapT);
+      tapT = setTimeout(() => { lastTap = null; singleTap(e.clientX); }, 260);
+    });
+
+    // 電腦：滑鼠拖動放大的書頁
+    let drag = null;
+    pagesEl.addEventListener("mousedown", (e) => { if (zoom > 1.01 && e.button === 0) drag = { x: e.clientX, y: e.clientY, sl: pagesEl.scrollLeft, st: pagesEl.scrollTop, moved: false }; });
+    window.addEventListener("mousemove", (e) => {
+      if (!drag) return;
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true;
+      pagesEl.scrollLeft = drag.sl - dx; pagesEl.scrollTop = drag.st - dy;
+    });
+    window.addEventListener("mouseup", () => { if (drag && drag.moved) { lastTap = null; setTimeout(() => clearTimeout(tapT), 0); } drag = null; });
+    pagesEl.addEventListener("click", (e) => { if (drag && drag.moved) e.stopImmediatePropagation(); }, true);
+
+    // 手機：左右滑翻頁、兩指縮放、滑到最底再往上推翻下一頁
+    let sx = 0, sy = 0, startTop = false, startBottom = false, pinch = null;
+    $("viewer").addEventListener("touchstart", (e) => {
+      if (e.touches.length === 2 && isImg()) {
+        const [a, b] = e.touches;
+        const inner = pagesEl.querySelector(".inner");
+        const cx = (a.clientX + b.clientX) / 2, cy = (a.clientY + b.clientY) / 2;
+        const ir = inner ? inner.getBoundingClientRect() : { left: 0, top: 0 };
+        pinch = { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), cx, cy, ox: cx - ir.left, oy: cy - ir.top, k: 1 };
+        if (inner) inner.style.transformOrigin = `${pinch.ox}px ${pinch.oy}px`;
+        return;
+      }
+      sx = e.touches[0].clientX; sy = e.touches[0].clientY;
+      startTop = isImg() && atTop(); startBottom = isImg() && atBottom();
+    }, { passive: true });
+    $("viewer").addEventListener("touchmove", (e) => {
+      if (!pinch || e.touches.length !== 2) return;
+      const [a, b] = e.touches;
+      pinch.k = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) / pinch.d;
+      const inner = pagesEl.querySelector(".inner");
+      if (inner) inner.style.transform = `scale(${pinch.k})`; // 先用預覽，放開手指再重新畫清楚
+    }, { passive: true });
     $("viewer").addEventListener("touchend", (e) => {
+      if (pinch) {
+        if (e.touches.length) return;
+        const p = pinch; pinch = null;
+        const inner = pagesEl.querySelector(".inner");
+        if (inner) { inner.style.transform = ""; }
+        lastTap = null; clearTimeout(tapT);
+        if (Math.abs(p.k - 1) > 0.05) zoomTo(zoom * p.k, p.cx, p.cy);
+        return;
+      }
       if (S.mode !== "page" && !isImg()) return;
       const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
-      // 手指往左滑 = 看右邊的下一頁；右到左時相反
+      if (isImg()) {
+        // 頁面超出畫面時是在拖動看，不翻頁；拖到最底（或最頂）再推一次才翻
+        if (canScrollY() && Math.abs(dy) > 60 && Math.abs(dy) > Math.abs(dx)) {
+          if (dy < 0 && startBottom) return next();
+          if (dy > 0 && startTop) return prev(true);
+          return;
+        }
+        if (canScrollX()) return;
+      }
+      // 手指往左滑 = 看右邊的下一頁；翻頁方向設成點左邊時相反
       if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) { e.preventDefault(); dx < 0 ? goRight() : goLeft(); }
     });
 
     // 鍵盤
     document.addEventListener("keydown", (e) => {
-      if (!book || e.target.closest("input, select") || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (!book || e.target.closest("input, select") || e.metaKey || e.altKey) return;
+      if (isImg() && (["+", "=", "-", "0"].includes(e.key))) {
+        e.preventDefault();
+        return e.key === "0" ? zoomTo(1) : zoomBy(e.key === "-" ? 1 / 1.25 : 1.25);
+      }
+      if (e.ctrlKey) return;
       if (e.key === "Escape") return closeSheets();
       if (e.key === "ArrowRight") { e.preventDefault(); goRight(); }
       else if (e.key === "ArrowLeft") { e.preventDefault(); goLeft(); }
-      else if (["PageDown", " "].includes(e.key) && !(e.key === " " && e.shiftKey)) { e.preventDefault(); next(); }
-      else if (e.key === "PageUp" || (e.key === " " && e.shiftKey)) { e.preventDefault(); prev(); }
+      else if (["PageDown", " "].includes(e.key) && !(e.key === " " && e.shiftKey)) {
+        e.preventDefault();
+        if (isImg() && canScrollY() && !atBottom()) pagesEl.scrollBy({ top: pagesEl.clientHeight * 0.9, behavior: "smooth" });
+        else next();
+      }
+      else if (e.key === "PageUp" || (e.key === " " && e.shiftKey)) {
+        e.preventDefault();
+        if (isImg() && canScrollY() && !atTop()) pagesEl.scrollBy({ top: -pagesEl.clientHeight * 0.9, behavior: "smooth" });
+        else prev(isImg());
+      }
     });
 
-    // 滑鼠滾輪也能翻頁（翻頁模式）
-    let wheelT = 0;
+    // 滑鼠滾輪：文字翻頁模式翻頁；圖片模式頁面超出畫面時先捲動，捲到底再往下才翻頁；Ctrl＋滾輪放大縮小
+    let wheelT = 0, edgeAcc = 0, lastWheel = 0, gestureAtEdge = false, hinted = false;
     $("viewer").addEventListener("wheel", (e) => {
-      if (!book || (S.mode !== "page" && !isImg())) return;
+      if (!book) return;
+      if (isImg()) {
+        if (e.ctrlKey) { e.preventDefault(); return zoomBy(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX, e.clientY); }
+        if (canScrollY()) {
+          // 一次捲動（中間停頓超過 0.25 秒算新的一次）開始時已經在底部，才翻下一頁；避免一路捲下去連翻好幾頁
+          const down = e.deltaY > 0;
+          const now = Date.now();
+          const edge = down ? atBottom() : atTop();
+          if (now - lastWheel > 250) { gestureAtEdge = edge; edgeAcc = 0; }
+          lastWheel = now;
+          if (!edge) return; // 交給瀏覽器捲動
+          e.preventDefault();
+          if (!gestureAtEdge) { if (!hinted) { hinted = true; toast(down ? "到底了，再捲一次翻到下一頁" : "到頂了，再捲一次回上一頁"); } return; }
+          edgeAcc += Math.abs(e.deltaY);
+          if (edgeAcc < 60 || now - wheelT < 600) return;
+          edgeAcc = 0; wheelT = now; gestureAtEdge = false;
+          return down ? next() : prev(true);
+        }
+      } else if (S.mode !== "page") return;
       e.preventDefault();
       if (Date.now() - wheelT < 350 || Math.abs(e.deltaY) < 8) return;
       wheelT = Date.now();
       e.deltaY > 0 ? next() : prev();
     }, { passive: false });
+
+    // 下方列的放大縮小按鈕、設定裡的頁面大小
+    $("zIn").onclick = () => zoomBy(1.25);
+    $("zOut").onclick = () => zoomBy(1 / 1.25);
+    $("zPct").onclick = () => zoomTo(1);
+    $("zFit").onclick = () => setFit(fit === "width" ? "page" : "width");
+    Object.entries({ page: "整頁", width: "符合寬度" }).forEach(([v, label]) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "chip"; b.dataset.v = v; b.textContent = label;
+      b.onclick = () => { if (book && isImg()) setFit(v); };
+      $("fitRow").append(b);
+    });
 
     // 拖曳檔案
     ["dragenter", "dragover"].forEach((t) => document.addEventListener(t, (e) => { e.preventDefault(); document.body.classList.add("dragging"); }));
@@ -1427,7 +1622,7 @@
 
     // 視窗大小改變時重新排版
     let rsT = 0;
-    window.addEventListener("resize", () => { if (!book) return; const keep = currentPos(); clearTimeout(rsT); rsT = setTimeout(() => (isImg() ? showGroup(groupStart(keep.pg)) : render(keep)), 150); });
+    window.addEventListener("resize", () => { if (!book) return; const keep = currentPos(); clearTimeout(rsT); rsT = setTimeout(() => (isImg() ? showGroup(groupStart(keep.pg), { keepScroll: true }) : render(keep)), 150); });
 
     applySet();
     showShelf();

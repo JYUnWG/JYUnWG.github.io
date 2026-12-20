@@ -35,7 +35,8 @@
 - 小工具：`blur/`（模糊 / 馬賽克）、`reader/`（TXT / PDF 閱讀器，單一檔案 `reader/index.html`；
   簡轉繁用 `reader/lib/opencc-cn2t.js`、PDF 用 `reader/lib/pdf.*.mjs` 和 `cmaps/`、ZIP/CBZ 用 `reader/lib/fflate.js`，這些套件檔不要手動改）。
   閱讀器有兩種模式：文字（TXT、EPUB、有文字的 PDF）和圖片翻頁（掃描版 PDF、圖片、ZIP/CBZ、漫畫 EPUB，可兩頁並排）。
-  「翻頁方向」設定兩種模式都適用（點右邊或點左邊翻下一頁）。有 DRM 的 EPUB 讀不了，會顯示提示。
+  「翻頁方向」設定兩種模式都適用（點右邊或點左邊翻下一頁）。
+  網頁本身禁止瀏覽器縮放；圖片模式有自己的放大（點兩下、兩指、＋／－、Ctrl＋滾輪）和「整頁／符合寬度」，倍率記在每本書上、翻頁時不變。有 DRM 的 EPUB 讀不了，會顯示提示。
   新增小工具時，側欄 `.tools` 加連結，`site.js` 的 `UI` 三種語言都要加名稱。
 - 委託作品在「委託作品」分頁，點縮圖是浮動大圖（`#lb`）；`gallery/` 是另外的完整相簿頁。
 - 改了任何 CSS / JS（site.css、site.js、me/*、gallery/works.js）後，要把 `index.html`（和 `gallery/index.html`）
