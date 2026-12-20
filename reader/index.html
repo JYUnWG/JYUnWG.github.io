@@ -275,7 +275,17 @@
     .zbtn { min-width: 30px; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--line); font-size: 13px; font-variant-numeric: tabular-nums; }
     .zbtn:hover { background: var(--line); }
     .zctl { display: flex; align-items: center; gap: 4px; }
-    @media (max-width: 600px) { body.img .bottom .chap, body.img .bottom .pct { display: none; } body.img .bottom input[type=range] { width: 30vw; } }
+    .zbtn[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); font-weight: 700; }
+    .zbtn:disabled { opacity: .35; cursor: default; }
+    .zbtn, #pageNo { white-space: nowrap; }
+    body.zlock #zIn, body.zlock #zOut, body.zlock #zPct, body.zlock #zFit { display: none; } /* 固定時只留「已固定」按鈕 */
+    body.zlock .pages { overflow-x: hidden; cursor: default; }
+    @media (max-width: 600px) {
+      body.img .bottom .chap, body.img .bottom .pct { display: none; }
+      body.img .bottom input[type=range] { flex: 1; min-width: 50px; width: auto; }
+      body.img .bottom { gap: 6px; }
+      .zbtn { min-width: 0; padding: 4px 7px; }
+    }
     .pages .loading { color: var(--muted); font-size: 14px; }
     body.img .txt-only, body:not(.img) .img-only { display: none; }
     .pdf-only { display: none; }
@@ -341,7 +351,7 @@
         <h2 class="shelf-h" id="shelfH" hidden>書架</h2>
         <ul class="shelf" id="shelf"></ul>
         <p class="note">檔案只在你自己的瀏覽器裡讀取，不會上傳到任何地方。書架和進度存在這個瀏覽器裡，換電腦或清除瀏覽資料就會不見。<br />
-        畫面固定大小：文字書用「設定」調整字體大小；圖片書（掃描版 PDF、漫畫）可以點兩下、兩指縮放或用下方的 ＋／－ 放大，倍率每一頁都一樣，也會記在這本書上。下方的「整頁／符合寬度」可以讓頁面撐滿螢幕寬度，滑到底再往下推就是下一頁。<br />
+        畫面固定大小：文字書用「設定」調整字體大小；圖片書（掃描版 PDF、漫畫）可以點兩下、兩指縮放或用下方的 ＋／－ 放大，倍率每一頁都一樣，也會記在這本書上。下方的「整頁／符合寬度」可以讓頁面撐滿螢幕寬度，滑到底再往下推就是下一頁。調到剛好的大小後按「固定倍率」，倍率就鎖住，之後手指只用來翻頁。<br />
         翻頁：點畫面左右兩側、左右方向鍵、空白鍵，或在手機上左右滑。點畫面中間可以隱藏上下列。<br />
         翻頁方向可以在「設定」改成「點左邊翻下一頁」（看日漫很方便）；寬螢幕會兩頁並排（第一頁封面自己一頁）。圖片書很大時可能存不進書架，進度一樣會記住，下次重新選檔就能接著看。</p>
       </div>
@@ -370,6 +380,7 @@
       <button class="zbtn" type="button" id="zPct" title="回到原本大小">100%</button>
       <button class="zbtn" type="button" id="zIn" aria-label="放大">＋</button>
       <button class="zbtn" type="button" id="zFit" title="整頁／符合寬度">整頁</button>
+      <button class="zbtn" type="button" id="zLock" aria-pressed="false" title="鎖住目前的倍率，之後手指只用來翻頁">固定倍率</button>
     </span>
   </footer>
 
@@ -700,6 +711,7 @@
     // ---------- 放大縮小（只放大書頁，畫面其他地方不動；倍率每一頁都一樣，記在這本書上） ----------
     let zoom = 1;          // 1 = 剛好一頁（或剛好寬度）
     let fit = "page";      // "page" 整頁、"width" 符合寬度
+    let zlock = false;     // 固定倍率：鎖住後不能放大縮小，手指只用來翻頁
     const ZMIN = 1, ZMAX = 5;
     const pagesEl = $("pages");
 
@@ -714,14 +726,19 @@
     function zoomUI() {
       $("zPct").textContent = Math.round(zoom * 100) + "%";
       $("zFit").textContent = fit === "width" ? "符合寬度" : "整頁";
-      document.body.classList.toggle("zoomed", zoom > 1.01);
+      document.body.classList.toggle("zoomed", zoom > 1.01 && !zlock);
+      document.body.classList.toggle("zlock", zlock);
+      $("zLock").setAttribute("aria-pressed", String(zlock));
+      $("zLock").textContent = zlock ? `已固定 ${Math.round(zoom * 100)}%` : "固定倍率";
+      ["zIn", "zOut", "zPct", "zFit"].forEach((id) => ($(id).disabled = zlock));
       document.querySelectorAll("#fitRow button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === fit)));
     }
 
-    function saveZoom() { if (!book) return; book.zoom = zoom; book.fit = fit; dbPut(book).catch(() => {}); }
+    function saveZoom() { if (!book) return; book.zoom = zoom; book.fit = fit; book.zlock = zlock; dbPut(book).catch(() => {}); }
 
     // 以畫面上 (cx, cy) 這一點為中心放大，放大後那一點還在原來的位置
     async function zoomTo(z, cx, cy) {
+      if (zlock) return;
       z = Math.max(ZMIN, Math.min(ZMAX, Math.round(z * 100) / 100));
       if (Math.abs(z - zoom) < 0.01) return;
       const r = pagesEl.getBoundingClientRect();
@@ -740,14 +757,14 @@
     }
     const zoomBy = (k, cx, cy) => zoomTo(zoom * k, cx, cy);
 
-    function setFit(v) { fit = v; zoom = 1; zoomUI(); saveZoom(); showGroup(pg, { start: true }); }
+    function setFit(v) { if (zlock) return toast("已固定倍率，先按「已固定」解除"); fit = v; zoom = 1; zoomUI(); saveZoom(); showGroup(pg, { start: true }); }
 
     // 翻頁後回到新頁的開頭：上面；左右的話，只比畫面寬一點（例如 125%）就置中，把左右白邊各裁一點；
     // 放很大時從左邊開始（點左邊翻頁的書從右邊開始）
     function scrollStart(bottom) {
       pagesEl.scrollTop = bottom ? pagesEl.scrollHeight : 0;
       const extra = pagesEl.scrollWidth - pagesEl.clientWidth;
-      if (extra <= pagesEl.clientWidth * 0.4) pagesEl.scrollLeft = extra / 2;
+      if (zlock || extra <= pagesEl.clientWidth * 0.4) pagesEl.scrollLeft = extra / 2;
       else pagesEl.scrollLeft = rtl() ? pagesEl.scrollWidth : 0;
     }
 
@@ -775,7 +792,7 @@
     }
 
     async function openImgBook() {
-      zoom = book.zoom || 1; fit = book.fit || "page"; zoomUI();
+      zoom = book.zoom || 1; fit = book.fit || "page"; zlock = !!book.zlock; zoomUI();
       urlCache.forEach((u) => URL.revokeObjectURL(u)); urlCache.clear(); cvCache.clear();
       if (pdfTask) { pdfTask.destroy().catch(() => {}); pdfTask = null; pdfDoc = null; }
       if (book.kind === "images") nPages = book.files.length;
@@ -1485,6 +1502,7 @@
     }
     pagesEl.addEventListener("click", (e) => {
       if (!isImg()) return;
+      if (zlock) return singleTap(e.clientX); // 固定倍率：不用等點兩下，馬上翻頁
       const now = Date.now();
       if (lastTap && now - lastTap.t < 320 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 40) {
         clearTimeout(tapT); lastTap = null;
@@ -1497,7 +1515,7 @@
 
     // 電腦：滑鼠拖動放大的書頁
     let drag = null;
-    pagesEl.addEventListener("mousedown", (e) => { if (zoom > 1.01 && e.button === 0) drag = { x: e.clientX, y: e.clientY, sl: pagesEl.scrollLeft, st: pagesEl.scrollTop, moved: false }; });
+    pagesEl.addEventListener("mousedown", (e) => { if (zoom > 1.01 && !zlock && e.button === 0) drag = { x: e.clientX, y: e.clientY, sl: pagesEl.scrollLeft, st: pagesEl.scrollTop, moved: false }; });
     window.addEventListener("mousemove", (e) => {
       if (!drag) return;
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
@@ -1510,7 +1528,7 @@
     // 手機：左右滑翻頁、兩指縮放、滑到最底再往上推翻下一頁
     let sx = 0, sy = 0, startTop = false, startBottom = false, pinch = null;
     $("viewer").addEventListener("touchstart", (e) => {
-      if (e.touches.length === 2 && isImg()) {
+      if (e.touches.length === 2 && isImg() && !zlock) {
         const [a, b] = e.touches;
         const inner = pagesEl.querySelector(".inner");
         const cx = (a.clientX + b.clientX) / 2, cy = (a.clientY + b.clientY) / 2;
@@ -1548,7 +1566,7 @@
           if (dy > 0 && startTop) return prev(true);
           return;
         }
-        if (canScrollX()) return;
+        if (canScrollX() && !zlock) return;
       }
       // 手指往左滑 = 看右邊的下一頁；翻頁方向設成點左邊時相反
       if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) { e.preventDefault(); dx < 0 ? goRight() : goLeft(); }
@@ -1559,6 +1577,7 @@
       if (!book || e.target.closest("input, select") || e.metaKey || e.altKey) return;
       if (isImg() && (["+", "=", "-", "0"].includes(e.key))) {
         e.preventDefault();
+        if (zlock) return toast("已固定倍率");
         return e.key === "0" ? zoomTo(1) : zoomBy(e.key === "-" ? 1 / 1.25 : 1.25);
       }
       if (e.ctrlKey) return;
@@ -1582,7 +1601,7 @@
     $("viewer").addEventListener("wheel", (e) => {
       if (!book) return;
       if (isImg()) {
-        if (e.ctrlKey) { e.preventDefault(); return zoomBy(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX, e.clientY); }
+        if (e.ctrlKey) { e.preventDefault(); if (zlock) return; return zoomBy(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX, e.clientY); }
         if (canScrollY()) {
           // 一次捲動（中間停頓超過 0.25 秒算新的一次）開始時已經在底部，才翻下一頁；避免一路捲下去連翻好幾頁
           const down = e.deltaY > 0;
@@ -1610,6 +1629,11 @@
     $("zOut").onclick = () => zoomBy(1 / 1.25);
     $("zPct").onclick = () => zoomTo(1);
     $("zFit").onclick = () => setFit(fit === "width" ? "page" : "width");
+    $("zLock").onclick = () => {
+      zlock = !zlock; zoomUI(); saveZoom();
+      toast(zlock ? `已固定 ${Math.round(zoom * 100)}%，點左右兩側或左右滑翻頁` : "已解除固定，可以放大縮小");
+      if (zlock) scrollStart(false);
+    };
     Object.entries({ page: "整頁", width: "符合寬度" }).forEach(([v, label]) => {
       const b = document.createElement("button");
       b.type = "button"; b.className = "chip"; b.dataset.v = v; b.textContent = label;
