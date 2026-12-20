@@ -465,13 +465,13 @@
     }
 
     // ---------- 簡轉繁（用到時才載入 opencc） ----------
-    const SIMP = "这们说来时国对过还没发问门书见长东车关开头将经爱电话让认样实应该么为万与听觉进远运钱边间号难乐区齐办务";
-    const TRAD = "這們說來時國對過還沒發問門書見長東車關開頭將經愛電話讓認樣實應該麼為萬與聽覺進遠運錢邊間號難樂區齊辦務";
+    const SIMP = "这们说来时国对过还没发问门书见长东车关开头将经爱电话让认样实应该么为万与听觉进远运钱边间号难乐区齐办务会场个却总";
+    const TRAD = "這們說來時國對過還沒發問門書見長東車關開頭將經愛電話讓認樣實應該麼為萬與聽覺進遠運錢邊間號難樂區齊辦務會場個卻總";
     function isSimp(text) {
       let s = 0, t = 0;
       const n = Math.min(text.length, 80000);
       for (let i = 0; i < n; i++) { const c = text[i]; if (SIMP.includes(c)) s++; else if (TRAD.includes(c)) t++; }
-      return s > 20 && s > t * 2;
+      return s > 15 && s > t * 2;
     }
     let cc = null;
     function loadScript(src) {
