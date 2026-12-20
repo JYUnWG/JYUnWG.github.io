@@ -742,10 +742,13 @@
 
     function setFit(v) { fit = v; zoom = 1; zoomUI(); saveZoom(); showGroup(pg, { start: true }); }
 
-    // 翻頁後回到新頁的開頭：上面、左邊（點左邊翻頁的書從右邊開始）
+    // 翻頁後回到新頁的開頭：上面；左右的話，只比畫面寬一點（例如 125%）就置中，把左右白邊各裁一點；
+    // 放很大時從左邊開始（點左邊翻頁的書從右邊開始）
     function scrollStart(bottom) {
       pagesEl.scrollTop = bottom ? pagesEl.scrollHeight : 0;
-      pagesEl.scrollLeft = rtl() ? pagesEl.scrollWidth : 0;
+      const extra = pagesEl.scrollWidth - pagesEl.clientWidth;
+      if (extra <= pagesEl.clientWidth * 0.4) pagesEl.scrollLeft = extra / 2;
+      else pagesEl.scrollLeft = rtl() ? pagesEl.scrollWidth : 0;
     }
 
     async function showGroup(i, opt) {
@@ -1471,14 +1474,13 @@
     const atTop = () => pagesEl.scrollTop <= 2;
     const atBottom = () => pagesEl.scrollTop + pagesEl.clientHeight >= pagesEl.scrollHeight - 2;
 
-    // 點一下：左右兩側翻頁、中間隱藏上下列；放大時點兩側不翻頁（避免拖動時翻走）
+    // 點一下：左右兩側翻頁、中間隱藏上下列（放大時也一樣；用手指拖動不算點，不會翻頁）
     // 點兩下：放大到 2.5 倍／回到原本大小
     let tapT = 0, lastTap = null;
     function singleTap(x) {
       const r = $("viewer").getBoundingClientRect();
       const rel = (x - r.left) / r.width;
       if (rel > 0.3 && rel < 0.7) return document.body.classList.toggle("immersive");
-      if (zoom > 1.01) return;
       rel <= 0.3 ? goLeft() : goRight();
     }
     pagesEl.addEventListener("click", (e) => {
