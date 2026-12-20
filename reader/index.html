@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="閱讀器" />
   <meta name="theme-color" content="#f6efe1" />
-  <title>TXT / PDF 閱讀器</title>
+  <title>TXT / PDF / 漫畫 閱讀器</title>
 
   <!--
     TXT / PDF 閱讀器（君君的小工具）
@@ -261,6 +261,23 @@
     .resume small { display: block; opacity: .85; font-size: 12px; }
     .resume b { display: block; margin-top: 2px; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
+    /* 圖片翻頁（掃描版 PDF、圖片、ZIP / CBZ 漫畫） */
+    .pages { display: none; position: absolute; inset: 0; padding: 10px max(8px, env(safe-area-inset-right)) 10px max(8px, env(safe-area-inset-left)); align-items: center; justify-content: center; }
+    body.img .pages { display: flex; }
+    body.img .page-box { display: none; }
+    body.img.rtl .pages { flex-direction: row-reverse; }
+    .pages .pg { display: flex; align-items: center; justify-content: center; height: 100%; min-width: 0; }
+    .pages.two .pg { width: 50%; }
+    .pages.two .pg:first-child { justify-content: flex-end; }
+    .pages.two .pg:last-child { justify-content: flex-start; }
+    body.img.rtl .pages.two .pg:first-child { justify-content: flex-start; }
+    body.img.rtl .pages.two .pg:last-child { justify-content: flex-end; }
+    .pages img, .pages canvas { display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; box-shadow: 0 2px 14px rgba(0, 0, 0, .18); user-select: none; -webkit-user-drag: none; }
+    .pages .loading { color: var(--muted); font-size: 14px; }
+    body.img .txt-only, body:not(.img) .img-only { display: none; }
+    .pdf-only { display: none; }
+    body.pdfbook .pdf-only { display: block; }
+
     .flow p.flash { animation: flash 1.6s ease; }
     @keyframes flash { 0%, 40% { background: rgba(250, 204, 21, .35); } 100% { background: transparent; } }
 
@@ -292,7 +309,7 @@
 
   <header class="bar top">
     <a class="home" href="../" aria-label="回君君的首頁">‹</a>
-    <div class="title" id="title">TXT 閱讀器</div>
+    <div class="title" id="title">閱讀器</div>
     <button class="btn" id="btnMark" type="button" hidden title="把目前這頁加入書籤">加書籤</button>
     <button class="btn" id="btnToc" type="button" disabled>目錄</button>
     <button class="btn" id="btnDark" type="button" title="切換深色模式">深色</button>
@@ -304,18 +321,19 @@
     <!-- 首頁：選檔＋書架 -->
     <section class="welcome" id="welcome">
       <div class="welcome-inner">
-        <h1>TXT 閱讀器</h1>
-        <p class="lead">把 TXT 或 PDF 小說變成像書一樣一頁一頁翻。會自動判斷編碼、找出章節做目錄、把簡體轉成繁體，也會記住讀到哪裡。</p>
+        <h1>閱讀器</h1>
+        <p class="lead">把 TXT 或 PDF 小說變成像書一樣一頁一頁翻。會自動判斷編碼、找出章節做目錄、把簡體轉成繁體，也會記住讀到哪裡。<br />掃描版 PDF、圖片和 ZIP / CBZ 漫畫會用原本的圖片一頁一頁翻。</p>
         <div class="drop" id="drop" role="button" tabindex="0">
-          <strong>選擇 TXT 或 PDF 檔</strong>
-          <span>或把檔案拖曳到這裡</span>
+          <strong>選擇 TXT、PDF、圖片或 ZIP 檔</strong>
+          <span>或把檔案拖曳到這裡（圖片可以一次選很多張）</span>
         </div>
         <button class="resume" id="resume" type="button" hidden></button>
         <h2 class="shelf-h" id="shelfH" hidden>書架</h2>
         <ul class="shelf" id="shelf"></ul>
         <p class="note">檔案只在你自己的瀏覽器裡讀取，不會上傳到任何地方。書架和進度存在這個瀏覽器裡，換電腦或清除瀏覽資料就會不見。<br />
         畫面固定大小，請用「設定」調整字體大小。<br />
-        翻頁：點畫面左右兩側、左右方向鍵、空白鍵，或在手機上左右滑。點畫面中間可以隱藏上下列。</p>
+        翻頁：點畫面左右兩側、左右方向鍵、空白鍵，或在手機上左右滑。點畫面中間可以隱藏上下列。<br />
+        看日漫可以在「設定」改成「右到左」；寬螢幕會兩頁並排（第一頁封面自己一頁）。圖片書很大時可能存不進書架，進度一樣會記住，下次重新選檔就能接著看。</p>
       </div>
     </section>
 
@@ -325,6 +343,7 @@
         <article class="flow" id="flow"></article>
         <button class="next-chap" id="nextChap" type="button">下一章</button>
       </div>
+      <div class="pages" id="pages"></div>
       <div class="tap prev" id="tapPrev"></div>
       <div class="tap mid" id="tapMid"></div>
       <div class="tap next" id="tapNext"></div>
@@ -342,9 +361,9 @@
   <aside class="sheet left" id="tocSheet" aria-label="目錄">
     <div class="sheet-head">
       <div class="tabs" role="tablist">
-        <button class="tab" type="button" data-tab="toc" aria-selected="true">目錄</button>
+        <button class="tab txt-only" type="button" data-tab="toc" aria-selected="true">目錄</button>
         <button class="tab" type="button" data-tab="marks" aria-selected="false">書籤</button>
-        <button class="tab" type="button" data-tab="find" aria-selected="false">搜尋</button>
+        <button class="tab txt-only" type="button" data-tab="find" aria-selected="false">搜尋</button>
       </div>
       <button class="btn" type="button" data-close>關閉</button>
     </div>
@@ -361,15 +380,27 @@
   <aside class="sheet right" id="setSheet" aria-label="設定">
     <div class="sheet-head"><span>設定</span><button class="btn" type="button" data-close>關閉</button></div>
     <div class="sheet-body">
-      <div class="set">
+      <div class="set img-only">
+        <h3>翻頁方向</h3>
+        <div class="row" id="dirRow"></div>
+      </div>
+      <div class="set img-only">
+        <h3>版面</h3>
+        <div class="row" id="spreadRow"></div>
+      </div>
+      <div class="set pdf-only" id="pdfViewSet">
+        <h3>PDF 顯示方式</h3>
+        <div class="row" id="pdfViewRow"></div>
+      </div>
+      <div class="set txt-only">
         <h3>字體大小</h3>
         <div class="row"><button class="chip" type="button" id="fsDown">A−</button><span class="val" id="fsVal"></span><button class="chip" type="button" id="fsUp">A＋</button></div>
       </div>
-      <div class="set">
+      <div class="set txt-only">
         <h3>行距</h3>
         <div class="row" id="lhRow"></div>
       </div>
-      <div class="set">
+      <div class="set txt-only">
         <h3>字型</h3>
         <div class="row" id="ffRow"></div>
       </div>
@@ -377,15 +408,15 @@
         <h3>背景</h3>
         <div class="row" id="themeRow"></div>
       </div>
-      <div class="set">
+      <div class="set txt-only">
         <h3>閱讀方式</h3>
         <div class="row" id="modeRow"></div>
       </div>
-      <div class="set">
+      <div class="set txt-only">
         <h3>簡轉繁</h3>
         <div class="row" id="s2tRow"></div>
       </div>
-      <div class="set" id="encSet">
+      <div class="set txt-only" id="encSet">
         <h3>文字編碼（亂碼時換一個試試）</h3>
         <div class="row">
           <select id="enc">
@@ -402,7 +433,7 @@
 
   <div class="scrim" id="scrim"></div>
   <div class="toast" id="toast"></div>
-  <input type="file" id="file" accept=".txt,.pdf,text/plain,application/pdf" hidden />
+  <input type="file" id="file" accept=".txt,.pdf,.zip,.cbz,text/plain,application/pdf,application/zip,image/*" multiple hidden />
 
   <script>
   (() => {
@@ -410,7 +441,7 @@
     const $ = (id) => document.getElementById(id);
 
     // ---------- 設定（存在 localStorage） ----------
-    const DEF = { fs: 19, lh: 1.9, ff: "sans", theme: matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "paper", mode: "page", light: "paper", s2t: "auto" };
+    const DEF = { fs: 19, lh: 1.9, ff: "sans", theme: matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "paper", mode: "page", light: "paper", s2t: "auto", dir: "ltr", spread: "auto" };
     let S = { ...DEF };
     try { S = { ...DEF, ...JSON.parse(localStorage.getItem("jyun-reader-set") || "{}") }; } catch (e) {}
     const saveSet = () => localStorage.setItem("jyun-reader-set", JSON.stringify(S));
@@ -425,6 +456,8 @@
     const MODES = { page: "翻頁", scroll: "捲動" };
     const LHS = [1.6, 1.9, 2.2, 2.5];
     const S2T = { auto: "自動（簡體才轉）", on: "一律轉", off: "不轉" };
+    const DIRS = { ltr: "左到右（一般）", rtl: "右到左（日漫）" };
+    const SPREADS = { auto: "自動", single: "單頁", double: "兩頁並排" };
 
     // ---------- 書架（IndexedDB） ----------
     const db = new Promise((ok, bad) => {
@@ -486,9 +519,13 @@
     }
 
     // ---------- PDF（用 pdf.js 抽出文字，再接成段落） ----------
-    async function readPdf(buf) {
+    async function loadPdfjs() {
       const pdfjs = await import("./lib/pdf.min.mjs");
       pdfjs.GlobalWorkerOptions.workerSrc = new URL("lib/pdf.worker.min.mjs", location.href).href;
+      return pdfjs;
+    }
+    async function readPdf(buf) {
+      const pdfjs = await loadPdfjs();
       const task = pdfjs.getDocument({ data: new Uint8Array(buf), cMapUrl: new URL("lib/cmaps/", location.href).href, cMapPacked: true });
       const doc = await task.promise;
       const lines = [];
@@ -506,8 +543,9 @@
         lines.push("\f"); // 換頁
         page.cleanup();
       }
+      const numPages = doc.numPages;
       await task.destroy();
-      return joinPdfLines(lines);
+      return { text: joinPdfLines(lines), numPages };
     }
 
     // PDF 每一行都是斷開的：句子沒結束就接到下一行，遇到句號、引號結尾或很短的行才換段
@@ -579,6 +617,91 @@
 
     const flow = $("flow"), box = $("box");
 
+    // ---------- 圖片翻頁模式 ----------
+    // book.kind："txt"、"pdf"（有文字）、"pdfimg"（掃描版）、"images"（圖片 / ZIP）
+    const isImg = () => !!book && (book.kind === "images" || book.kind === "pdfimg" || (book.kind === "pdf" && book.view === "pages"));
+    let pg = 0;          // 目前這一組的第一頁（從 0 開始）
+    let nPages = 0;      // 總頁數
+    let pdfDoc = null;   // 圖片模式用的 PDF
+    let pdfTask = null;
+    let showToken = 0;
+    const urlCache = new Map();   // 圖片頁：objectURL
+    const cvCache = new Map();    // PDF 頁：畫好的 canvas
+
+    function isDouble() {
+      if (S.spread === "single") return false;
+      if (S.spread === "double") return true;
+      const W = $("pages").clientWidth || window.innerWidth, H = $("pages").clientHeight || window.innerHeight;
+      return W >= 800 && W / H > 1.15;
+    }
+    // 兩頁並排時，第一頁（封面）自己一頁，後面兩頁兩頁一組
+    const groupStart = (i) => (!isDouble() || i <= 0 ? Math.max(0, i) : i - ((i - 1) % 2));
+    const groupOf = (i) => { const a = groupStart(i); return !isDouble() || a === 0 ? [a] : [a, a + 1].filter((x) => x < nPages); };
+
+    function lru(map, key, val, max, drop) {
+      map.set(key, val);
+      while (map.size > max) { const k = map.keys().next().value; if (drop) drop(map.get(k)); map.delete(k); }
+    }
+
+    async function pageEl(i, w, h) {
+      if (book.kind === "images") {
+        let u = urlCache.get(i);
+        if (!u) { u = URL.createObjectURL(book.files[i].blob); lru(urlCache, i, u, 16, (x) => URL.revokeObjectURL(x)); }
+        const img = new Image();
+        img.decoding = "async"; img.alt = `第 ${i + 1} 頁`; img.src = u; img.draggable = false;
+        try { await img.decode(); } catch (e) {}
+        return img;
+      }
+      const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      const key = `${i}|${Math.round(w)}x${Math.round(h)}|${dpr}`;
+      if (cvCache.has(key)) return cvCache.get(key);
+      const page = await pdfDoc.getPage(i + 1);
+      const v1 = page.getViewport({ scale: 1 });
+      const scale = Math.min(w / v1.width, h / v1.height) * dpr;
+      const vp = page.getViewport({ scale });
+      const cv = document.createElement("canvas");
+      cv.width = Math.floor(vp.width); cv.height = Math.floor(vp.height);
+      cv.style.width = cv.width / dpr + "px"; cv.style.height = cv.height / dpr + "px";
+      cv.setAttribute("aria-label", `第 ${i + 1} 頁`);
+      await page.render({ canvasContext: cv.getContext("2d"), viewport: vp, canvas: cv }).promise;
+      page.cleanup();
+      lru(cvCache, key, cv, 8);
+      return cv;
+    }
+
+    async function showGroup(i) {
+      const token = ++showToken;
+      const box2 = $("pages");
+      const grp = groupOf(Math.max(0, Math.min(nPages - 1, i)));
+      pg = grp[0];
+      box2.classList.toggle("two", grp.length === 2 || (isDouble() && pg > 0));
+      const W = box2.clientWidth - 16, H = box2.clientHeight - 20;
+      const w = isDouble() ? W / 2 : W;
+      updateBar();
+      savePos();
+      const slots = grp.map(() => { const d = document.createElement("div"); d.className = "pg"; return d; });
+      if (!box2.children.length) { const l = document.createElement("div"); l.className = "loading"; l.textContent = "載入中…"; box2.append(l); }
+      const els = await Promise.all(grp.map((k) => pageEl(k, w, H).catch(() => { const e = document.createElement("div"); e.className = "loading"; e.textContent = `第 ${k + 1} 頁讀不出來`; return e; })));
+      if (token !== showToken) return;
+      els.forEach((e, k) => slots[k].append(e));
+      box2.replaceChildren(...slots);
+      // 先把下一組準備好，翻頁比較順
+      const nx = grp[grp.length - 1] + 1;
+      if (nx < nPages) groupOf(nx).forEach((k) => pageEl(k, w, H).catch(() => {}));
+    }
+
+    async function openImgBook() {
+      urlCache.forEach((u) => URL.revokeObjectURL(u)); urlCache.clear(); cvCache.clear();
+      if (pdfTask) { pdfTask.destroy().catch(() => {}); pdfTask = null; pdfDoc = null; }
+      if (book.kind === "images") nPages = book.files.length;
+      else {
+        const pdfjs = await loadPdfjs();
+        pdfTask = pdfjs.getDocument({ data: new Uint8Array(await book.pdf.arrayBuffer()), cMapUrl: new URL("lib/cmaps/", location.href).href, cMapPacked: true });
+        pdfDoc = await pdfTask.promise;
+        nPages = pdfDoc.numPages;
+      }
+    }
+
     function applySet() {
       document.body.dataset.theme = S.theme;
       document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.body).getPropertyValue("--bg").trim() || "#f6efe1";
@@ -591,6 +714,9 @@
       if (S.theme !== "dark") S.light = S.theme;
       const pressed = (row, val) => row.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === String(val))));
       pressed($("lhRow"), S.lh); pressed($("ffRow"), S.ff); pressed($("themeRow"), S.theme); pressed($("modeRow"), S.mode); pressed($("s2tRow"), S.s2t);
+      pressed($("dirRow"), S.dir); pressed($("spreadRow"), S.spread);
+      document.body.classList.toggle("rtl", S.dir === "rtl");
+      if (book) pressed($("pdfViewRow"), book.view === "pages" ? "pages" : "text");
     }
 
     function chips(row, map, key, cls) {
@@ -602,7 +728,9 @@
           const keep = currentPos();
           S[key] = typeof DEF[key] === "number" ? Number(v) : v;
           saveSet(); applySet();
-          if (book) key === "s2t" ? show(book, keep) : render(keep);
+          if (!book) return;
+          if (isImg()) return showGroup(groupStart(pg));
+          key === "s2t" ? show(book, keep) : render(keep);
         });
         row.append(b);
       });
@@ -612,6 +740,20 @@
     chips($("themeRow"), THEMES, "theme", "sw");
     chips($("modeRow"), MODES, "mode");
     chips($("s2tRow"), S2T, "s2t");
+    chips($("dirRow"), DIRS, "dir");
+    chips($("spreadRow"), SPREADS, "spread");
+    // PDF：文字重排 ↔ 原始頁面（存在這本書上，不是全域設定）
+    Object.entries({ text: "文字重排", pages: "原始頁面" }).forEach(([v, label]) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "chip"; b.dataset.v = v; b.textContent = label;
+      b.onclick = async () => {
+        if (!book || (book.view === "pages") === (v === "pages")) return;
+        if (v === "text" && !book.text) return toast("這個 PDF 沒有文字，只能看原始頁面");
+        if (v === "pages" && !book.pdf) return toast("請重新開啟這個 PDF 檔一次，就可以切換");
+        book.view = v; dbPut(book).catch(() => {}); closeSheets(); show(book);
+      };
+      $("pdfViewRow").append(b);
+    });
     const bumpFs = (d) => { const keep = currentPos(); S.fs = Math.max(13, Math.min(34, S.fs + d)); saveSet(); applySet(); if (book) render(keep); };
     $("fsDown").onclick = () => bumpFs(-1);
     $("fsUp").onclick = () => bumpFs(1);
@@ -667,6 +809,7 @@
 
     function currentPos() {
       if (!book) return null;
+      if (isImg()) return { pg };
       const ps = flow.querySelectorAll("p[data-i]");
       if (S.mode === "scroll") {
         const top = box.scrollTop;
@@ -680,12 +823,14 @@
     }
 
     function next() {
+      if (isImg()) { const g = groupOf(pg); const n = g[g.length - 1] + 1; return n < nPages ? showGroup(n) : toast("已經是最後一頁了"); }
       if (S.mode === "scroll") { box.scrollBy({ top: box.clientHeight * 0.9, behavior: "smooth" }); return; }
       if (page < pages - 1) go(page + 1);
       else if (ch < chaps.length - 1) render({ ch: ch + 1, p: 0 });
       else toast("已經是最後一頁了");
     }
     function prev() {
+      if (isImg()) return pg > 0 ? showGroup(groupStart(pg - 1)) : toast("已經是第一頁了");
       if (S.mode === "scroll") { box.scrollBy({ top: -box.clientHeight * 0.9, behavior: "smooth" }); return; }
       if (page > 0) go(page - 1);
       else if (ch > 0) render({ ch: ch - 1, p: -1 });
@@ -693,6 +838,15 @@
     }
 
     function updateBar() {
+      if (isImg()) {
+        const g = groupOf(pg);
+        const last = g[g.length - 1];
+        $("chapName").textContent = g.length > 1 ? `第 ${g[0] + 1}–${last + 1} 頁` : `第 ${pg + 1} 頁`;
+        $("pageNo").textContent = `${last + 1} / ${nPages}`;
+        $("pct").textContent = ((last + 1) / Math.max(1, nPages) * 100).toFixed(1) + "%";
+        $("seek").value = pg;
+        return;
+      }
       const c = chaps[ch];
       $("chapName").textContent = c.title;
       $("pageNo").textContent = S.mode === "page" ? `${page + 1} / ${pages}` : "";
@@ -710,6 +864,7 @@
         const pos = currentPos();
         if (!pos || !book) return;
         book.pos = pos;
+        if (pos.pg != null) book.posImg = pos; else book.posText = pos;
         book.last = Date.now();
         book.pct = $("pct").textContent;
         dbPut(book).catch(() => {});
@@ -717,29 +872,100 @@
     }
 
     // ---------- 開書 ----------
+    const IMG_RE = /\.(jpe?g|png|webp|gif|avif|bmp)$/i;
+    const MIME = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif", avif: "image/avif", bmp: "image/bmp" };
+    const natural = (a, b) => a.localeCompare(b, "zh-Hant", { numeric: true, sensitivity: "base" });
+
+    // 存進書架；空間不夠就只存進度，下次要重新選檔
+    async function saveBook(b) {
+      try { await dbPut(b); }
+      catch (e) {
+        const lite = { ...b, files: null, pdf: null, buf: null, missing: true };
+        await dbPut(lite).catch(() => {});
+        toast("檔案太大存不進書架，進度會記住，下次要重新選檔", 3500);
+      }
+    }
+
+    async function openFiles(list) {
+      const files = [...(list || [])];
+      if (!files.length) return;
+      const zip = files.find((f) => /\.(zip|cbz)$/i.test(f.name));
+      const imgs = files.filter((f) => IMG_RE.test(f.name) || /^image\//.test(f.type));
+      if (zip) return openZip(zip);
+      if (imgs.length) return openImages(imgs.map((f) => ({ name: f.name, blob: f })), imgs.length === 1 ? imgs[0].name.replace(/\.[^.]+$/, "") : commonName(imgs.map((f) => f.name)));
+      return openFile(files[0]);
+    }
+
+    function commonName(names) {
+      const a = names.slice().sort(natural);
+      let p = a[0] || "";
+      for (const n of a) while (p && !n.startsWith(p)) p = p.slice(0, -1);
+      p = p.replace(/[\s_\-.(（\[]*\d*$/, "").trim();
+      return (p || "圖片") + `（${names.length} 張）`;
+    }
+
+    async function openZip(f) {
+      toast("解壓縮中…", 8000);
+      try {
+        if (!window.fflate) await loadScript("lib/fflate.js");
+        const u8 = new Uint8Array(await f.arrayBuffer());
+        const out = await new Promise((ok, bad) => window.fflate.unzip(u8, { filter: (fi) => IMG_RE.test(fi.name) && !/(^|\/)(__MACOSX|\.)/.test(fi.name) }, (err, r) => (err ? bad(err) : ok(r))));
+        const items = Object.keys(out).sort(natural).map((n) => ({ name: n, blob: new Blob([out[n]], { type: MIME[n.split(".").pop().toLowerCase()] || "image/jpeg" }) }));
+        if (!items.length) return toast("這個壓縮檔裡沒有圖片", 2500);
+        toast(`找到 ${items.length} 張圖片`);
+        openImages(items, f.name.replace(/\.(zip|cbz)$/i, ""), f.name + "|" + f.size, f.size);
+      } catch (e) { console.error(e); toast("壓縮檔打不開（只支援 ZIP / CBZ，不支援 RAR）", 3000); }
+    }
+
+    async function openImages(items, name, id, size) {
+      items.sort((a, b) => natural(a.name, b.name));
+      size = size || items.reduce((t, x) => t + x.blob.size, 0);
+      id = id || "img|" + items[0].name + "|" + items.length + "|" + size;
+      const old = await dbGet(id).catch(() => null);
+      const b = old ? { ...old, files: items, missing: false } : { id, name, size, kind: "images", files: items, pos: { pg: 0 }, last: Date.now() };
+      await saveBook(b);
+      show(b);
+    }
+
     async function openFile(f) {
       if (!f) return;
-      if (f.size > 100 * 1024 * 1024) return toast("檔案太大了（超過 100MB）");
+      if (f.size > 200 * 1024 * 1024) return toast("檔案太大了（超過 200MB）");
       const isPdf = /\.pdf$/i.test(f.name) || f.type === "application/pdf";
       const buf = await f.arrayBuffer();
       const id = f.name + "|" + f.size;
       const old = await dbGet(id).catch(() => null);
-      if (old && isPdf) return show(old);
+      if (old && isPdf && !old.missing && (old.pdf || old.kind === "pdf")) {
+        if (!old.pdf) { old.pdf = new Blob([buf], { type: "application/pdf" }); await saveBook(old); }
+        return show(old);
+      }
       const enc = (old && old.enc) || "auto";
-      let text;
-      if (isPdf) {
-        try { text = await readPdf(buf); } catch (e) { console.error(e); return toast("這個 PDF 打不開（可能有密碼或檔案壞掉）", 3000); }
-        if (text.replace(/\s/g, "").length < 50) return toast("這個 PDF 是掃描的圖片，沒有文字可以讀", 3500);
-        toast("PDF 讀取完成");
-      } else text = decode(buf, enc);
       const name = f.name.replace(/\.(txt|pdf)$/i, "");
-      const b = old ? { ...old, text, buf } : { id, name, size: f.size, kind: isPdf ? "pdf" : "txt", enc, text, buf: isPdf ? null : buf, pos: { ch: 0, p: 0 }, last: Date.now() };
-      await dbPut(b).catch(() => toast("瀏覽器空間不足，這本書沒辦法存進書架"));
+      if (isPdf) {
+        const pdf = new Blob([buf], { type: "application/pdf" });
+        let r;
+        try { r = await readPdf(buf.slice(0)); } catch (e) { console.error(e); return toast("這個 PDF 打不開（可能有密碼或檔案壞掉）", 3000); }
+        const chars = r.text.replace(/\s/g, "").length;
+        const scanned = chars < 50 || chars / r.numPages < 15;
+        toast(scanned ? "這是掃描版 PDF，用原始頁面顯示" : "PDF 讀取完成", 2500);
+        const b = old ? { ...old, pdf, text: scanned ? "" : r.text, missing: false }
+          : { id, name, size: f.size, kind: scanned ? "pdfimg" : "pdf", text: scanned ? "" : r.text, pdf, pos: scanned ? { pg: 0 } : { ch: 0, p: 0 }, last: Date.now() };
+        await saveBook(b);
+        return show(b);
+      }
+      const text = decode(buf, enc);
+      const b = old ? { ...old, text, buf, missing: false } : { id, name, size: f.size, kind: "txt", enc, text, buf, pos: { ch: 0, p: 0 }, last: Date.now() };
+      await saveBook(b);
       show(b);
     }
 
     async function show(b, keep) {
+      if (b.missing) { toast("請重新選擇這個檔案（太大沒存進書架）", 3000); return $("file").click(); }
       book = b;
+      book.marks = book.marks || [];
+      document.body.classList.toggle("pdfbook", b.kind === "pdf" || b.kind === "pdfimg");
+      document.body.classList.toggle("img", isImg());
+      applySet();
+      if (isImg()) return showImg(b, keep);
       let text = b.text;
       const conv = S.s2t === "on" || (S.s2t === "auto" && isSimp(text));
       if (conv) {
@@ -752,7 +978,8 @@
       chaps.forEach((c) => { c.len = c.paras.reduce((a, p) => a + p.length, 0) + c.title.length; c.start = start; start += c.len; });
       total = Math.max(1, start);
       $("title").textContent = b.name;
-      document.title = b.name + "｜TXT 閱讀器";
+      document.title = b.name + "｜閱讀器";
+      $("btnToc").textContent = "目錄";
       $("enc").value = b.enc || "auto";
       $("encSet").hidden = b.kind === "pdf";
       $("welcome").hidden = true;
@@ -774,13 +1001,42 @@
         bt.onclick = () => { closeSheets(); render({ ch: i, p: 0 }); };
         li.append(bt); toc.append(li);
       });
-      requestAnimationFrame(() => render(keep || b.pos || { ch: 0, p: 0 }));
+      const from = [keep, b.posText, b.pos].find((x) => x && x.ch != null) || { ch: 0, p: 0 };
+      requestAnimationFrame(() => render(from));
+    }
+
+    async function showImg(b, keep) {
+      chrome(b);
+      try { await openImgBook(); } catch (e) { console.error(e); toast("打不開這個檔案", 2500); return showShelf(); }
+      $("seek").max = Math.max(0, nPages - 1);
+      $("pages").replaceChildren();
+      const saved = [keep, b.posImg, b.pos].find((x) => x && x.pg != null);
+      const p = saved ? saved.pg : 0;
+      requestAnimationFrame(() => showGroup(groupStart(p)));
+    }
+
+    // 書名、按鈕、書籤這些兩種模式共用的部分
+    function chrome(b) {
+      $("title").textContent = b.name;
+      document.title = b.name + "｜閱讀器";
+      $("welcome").hidden = true;
+      $("viewer").hidden = false;
+      $("bottom").hidden = false;
+      $("btnToc").disabled = false;
+      $("btnToc").textContent = isImg() ? "書籤" : "目錄";
+      $("btnMark").hidden = false;
+      $("btnOpen").textContent = "書架";
+      drawMarks();
     }
 
     async function showShelf() {
       book = null;
-      document.title = "TXT 閱讀器";
-      $("title").textContent = "TXT 閱讀器";
+      document.body.classList.remove("img", "pdfbook");
+      if (pdfTask) { pdfTask.destroy().catch(() => {}); pdfTask = null; pdfDoc = null; }
+      urlCache.forEach((u) => URL.revokeObjectURL(u)); urlCache.clear(); cvCache.clear();
+      $("btnToc").textContent = "目錄";
+      document.title = "閱讀器";
+      $("title").textContent = "閱讀器";
       $("welcome").hidden = false;
       $("viewer").hidden = true;
       $("bottom").hidden = true;
@@ -807,7 +1063,8 @@
         o.type = "button"; o.className = "open";
         const n = document.createElement("span"); n.className = "name"; n.textContent = b.name;
         const m = document.createElement("span"); m.className = "meta";
-        m.textContent = `讀到 ${b.pct || "0%"}・${(b.size / 1024 / 1024).toFixed(1)} MB・${new Date(b.last || Date.now()).toLocaleDateString("zh-TW")}`;
+        const kind = { txt: "TXT", pdf: "PDF", pdfimg: "PDF 掃描版", images: b.files ? `圖片 ${b.files.length} 張` : "圖片" }[b.kind] || "TXT";
+        m.textContent = `${kind}・讀到 ${b.pct || "0%"}・${(b.size / 1024 / 1024).toFixed(1)} MB・${new Date(b.last || Date.now()).toLocaleDateString("zh-TW")}${b.missing ? "・需要重新選檔" : ""}`;
         o.append(n, m);
         o.onclick = () => show(b);
         const d = document.createElement("button");
@@ -841,9 +1098,15 @@
     function drawMarks() {
       const ul = $("marks");
       ul.textContent = "";
-      const ms = (book.marks || []).slice().sort((a, b) => a.ch - b.ch || a.p - b.p);
+      const img = isImg();
+      const ms = (book.marks || []).filter((m) => (m.pg != null) === img).sort((a, b) => img ? a.pg - b.pg : a.ch - b.ch || a.p - b.p);
       $("marksEmpty").hidden = ms.length > 0;
       ms.forEach((m) => {
+        if (img) return ul.append(hitRow(
+          new Date(m.time).toLocaleDateString("zh-TW"), `第 ${m.pg + 1} 頁`,
+          () => { closeSheets(); showGroup(groupStart(m.pg)); },
+          () => { book.marks = book.marks.filter((x) => x !== m); dbPut(book).catch(() => {}); drawMarks(); }
+        ));
         ul.append(hitRow(
           `${(chaps[m.ch] || {}).title || ""}・${new Date(m.time).toLocaleDateString("zh-TW")}`,
           m.text,
@@ -856,6 +1119,11 @@
     $("btnMark").onclick = () => {
       const pos = currentPos();
       if (!pos) return;
+      if (isImg()) {
+        if (book.marks.some((m) => m.pg === pg)) return toast("這頁已經有書籤了");
+        book.marks.push({ pg, time: Date.now() });
+        dbPut(book).catch(() => {}); drawMarks(); return toast("已加入書籤");
+      }
       if (book.marks.some((m) => m.ch === pos.ch && m.p === pos.p)) return toast("這裡已經有書籤了");
       const text = pos.p >= 0 ? (chaps[pos.ch].paras[pos.p] || chaps[pos.ch].title) : chaps[pos.ch].title;
       book.marks.push({ ch: pos.ch, p: pos.p, text: text.slice(0, 80), time: Date.now() });
@@ -905,7 +1173,7 @@
     let toastT = 0;
     function toast(t, ms) { const el = $("toast"); el.textContent = t; el.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("show"), ms || 1600); }
 
-    $("btnToc").onclick = () => { openSheet("tocSheet"); tab("toc"); const cur = $("toc").querySelector(".cur"); if (cur) cur.scrollIntoView({ block: "center" }); };
+    $("btnToc").onclick = () => { openSheet("tocSheet"); tab(isImg() ? "marks" : "toc"); const cur = $("toc").querySelector(".cur"); if (cur) cur.scrollIntoView({ block: "center" }); };
     $("btnSet").onclick = () => openSheet("setSheet");
     $("btnDark").onclick = () => { S.theme = S.theme === "dark" ? (S.light || "paper") : "dark"; saveSet(); applySet(); };
     $("scrim").onclick = closeSheets;
@@ -913,9 +1181,9 @@
     $("btnOpen").onclick = () => (book ? showShelf() : $("file").click());
     $("drop").onclick = () => $("file").click();
     $("drop").onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("file").click(); } };
-    $("file").onchange = (e) => { openFile(e.target.files[0]); e.target.value = ""; };
+    $("file").onchange = (e) => { openFiles(e.target.files); e.target.value = ""; };
     $("nextChap").onclick = () => render({ ch: ch + 1, p: 0 });
-    $("seek").oninput = (e) => render({ ch: Number(e.target.value), p: 0 });
+    $("seek").oninput = (e) => (isImg() ? showGroup(groupStart(Number(e.target.value))) : render({ ch: Number(e.target.value), p: 0 }));
 
     $("enc").onchange = async (e) => {
       if (!book) return;
@@ -930,8 +1198,12 @@
     };
 
     // 點畫面翻頁
-    $("tapPrev").onclick = prev;
-    $("tapNext").onclick = next;
+    // 日漫（右到左）時，點左邊是下一頁
+    const rtl = () => isImg() && S.dir === "rtl";
+    const goLeft = () => (rtl() ? next() : prev());
+    const goRight = () => (rtl() ? prev() : next());
+    $("tapPrev").onclick = goLeft;
+    $("tapNext").onclick = goRight;
     $("tapMid").onclick = () => document.body.classList.toggle("immersive");
     box.addEventListener("scroll", () => { if (S.mode === "scroll" && book) { updateBar(); savePos(); } }, { passive: true });
 
@@ -939,23 +1211,26 @@
     let sx = 0, sy = 0;
     $("viewer").addEventListener("touchstart", (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
     $("viewer").addEventListener("touchend", (e) => {
-      if (S.mode !== "page") return;
+      if (S.mode !== "page" && !isImg()) return;
       const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
-      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) { e.preventDefault(); dx < 0 ? next() : prev(); }
+      // 手指往左滑 = 看右邊的下一頁；右到左時相反
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) { e.preventDefault(); dx < 0 ? goRight() : goLeft(); }
     });
 
     // 鍵盤
     document.addEventListener("keydown", (e) => {
       if (!book || e.target.closest("input, select") || e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === "Escape") return closeSheets();
-      if (["ArrowRight", "PageDown", " "].includes(e.key) && !(e.key === " " && e.shiftKey)) { e.preventDefault(); next(); }
-      else if (["ArrowLeft", "PageUp"].includes(e.key) || (e.key === " " && e.shiftKey)) { e.preventDefault(); prev(); }
+      if (e.key === "ArrowRight") { e.preventDefault(); goRight(); }
+      else if (e.key === "ArrowLeft") { e.preventDefault(); goLeft(); }
+      else if (["PageDown", " "].includes(e.key) && !(e.key === " " && e.shiftKey)) { e.preventDefault(); next(); }
+      else if (e.key === "PageUp" || (e.key === " " && e.shiftKey)) { e.preventDefault(); prev(); }
     });
 
     // 滑鼠滾輪也能翻頁（翻頁模式）
     let wheelT = 0;
     $("viewer").addEventListener("wheel", (e) => {
-      if (S.mode !== "page" || !book) return;
+      if (!book || (S.mode !== "page" && !isImg())) return;
       e.preventDefault();
       if (Date.now() - wheelT < 350 || Math.abs(e.deltaY) < 8) return;
       wheelT = Date.now();
@@ -965,11 +1240,11 @@
     // 拖曳檔案
     ["dragenter", "dragover"].forEach((t) => document.addEventListener(t, (e) => { e.preventDefault(); document.body.classList.add("dragging"); }));
     ["dragleave", "drop"].forEach((t) => document.addEventListener(t, (e) => { e.preventDefault(); document.body.classList.remove("dragging"); }));
-    document.addEventListener("drop", (e) => openFile(e.dataTransfer.files[0]));
+    document.addEventListener("drop", (e) => openFiles(e.dataTransfer.files));
 
     // 視窗大小改變時重新排版
     let rsT = 0;
-    window.addEventListener("resize", () => { if (!book) return; const keep = currentPos(); clearTimeout(rsT); rsT = setTimeout(() => render(keep), 150); });
+    window.addEventListener("resize", () => { if (!book) return; const keep = currentPos(); clearTimeout(rsT); rsT = setTimeout(() => (isImg() ? showGroup(groupStart(keep.pg)) : render(keep)), 150); });
 
     applySet();
     showShelf();
