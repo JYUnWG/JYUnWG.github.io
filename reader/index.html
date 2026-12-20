@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="閱讀器" />
+  <meta name="theme-color" content="#f6efe1" />
+  <title>TXT / PDF 閱讀器</title>
+
+  <!--
+    TXT / PDF 閱讀器（君君的小工具）
+    - 檔案只在自己的瀏覽器裡讀取，不會上傳到任何地方
+    - 讀過的書和進度存在瀏覽器的 IndexedDB，下次打開可以接著看
+    - 自動判斷編碼（UTF-8 / Big5 / GBK），自動找章節做目錄
+    - 簡體書自動轉成繁體（opencc-js，台灣用詞）；PDF 用 pdf.js 抽出文字重新排版
+    - 用到的開源套件放在 lib/（見 lib/README.md）
+  -->
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+
+    /* ---------- 主題 ---------- */
+    body { --bg: #f6efe1; --fg: #3b3127; --muted: #8b7d6b; --bar: rgba(246, 239, 225, .96); --line: rgba(59, 49, 39, .12); --card: #fffaf0; --accent: #b4682b; }
+    body[data-theme="white"] { --bg: #ffffff; --fg: #222; --muted: #888; --bar: rgba(255, 255, 255, .96); --line: rgba(0, 0, 0, .1); --card: #f7f7f7; --accent: #2563eb; }
+    body[data-theme="green"] { --bg: #dcebd8; --fg: #2d3b2a; --muted: #6b7e66; --bar: rgba(220, 235, 216, .96); --line: rgba(45, 59, 42, .14); --card: #eaf4e7; --accent: #3f7d36; }
+    body[data-theme="dark"] { --bg: #15181d; --fg: #c9cdd3; --muted: #7b828c; --bar: rgba(21, 24, 29, .96); --line: rgba(255, 255, 255, .1); --card: #1e232a; --accent: #7dd3fc; }
+
+    html, body { margin: 0; height: 100%; }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      height: 100svh;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
+      touch-action: pan-x pan-y; /* 不能用兩指放大縮小 */
+      transition: background .2s, color .2s;
+    }
+
+    button, select, input { font: inherit; color: inherit; }
+    button { background: none; border: 0; cursor: pointer; }
+
+    /* ---------- 上方列、下方列 ---------- */
+    .bar {
+      position: relative;
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 6px max(10px, env(safe-area-inset-right)) 6px max(10px, env(safe-area-inset-left));
+      background: var(--bar);
+      transition: transform .2s, opacity .2s;
+    }
+
+    .top { padding-top: max(6px, env(safe-area-inset-top)); border-bottom: 1px solid var(--line); }
+    .bottom { padding-bottom: max(8px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+
+    body.immersive .bar.top { transform: translateY(-100%); opacity: 0; pointer-events: none; }
+    body.immersive .bar.bottom { transform: translateY(100%); opacity: 0; pointer-events: none; }
+    body.immersive .bar { position: absolute; left: 0; right: 0; }
+    body.immersive .bar.top { top: 0; }
+    body.immersive .bar.bottom { bottom: 0; }
+
+    .home { padding: 6px 8px; color: var(--fg); text-decoration: none; font-size: 20px; line-height: 1; }
+
+    .title { flex: 1; min-width: 0; font-weight: 700; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 7px 11px;
+      border-radius: 999px;
+      font-size: 14px;
+      white-space: nowrap;
+    }
+
+    .btn:hover { background: var(--line); }
+    .btn:disabled { opacity: .35; cursor: default; background: none; }
+
+    .bottom .chap { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bottom .pct { font-variant-numeric: tabular-nums; }
+    .bottom input[type=range] { width: min(36vw, 260px); accent-color: var(--accent); }
+
+    /* ---------- 閱讀區 ---------- */
+    main { position: relative; flex: 1; min-height: 0; }
+
+    .viewer {
+      position: absolute;
+      inset: 0;
+      padding: 28px max(22px, env(safe-area-inset-right)) 24px max(22px, env(safe-area-inset-left));
+    }
+
+    .page-box { position: relative; height: 100%; max-width: 760px; margin: 0 auto; overflow: hidden; }
+    body.spread .page-box { max-width: 1240px; }
+
+    .flow {
+      height: 100%;
+      column-fill: auto;
+      font-size: var(--fs, 19px);
+      line-height: var(--lh, 1.9);
+      font-family: var(--ff);
+      letter-spacing: .02em;
+      text-align: justify;
+      overflow-wrap: anywhere;
+      line-break: strict;
+    }
+
+    .flow p { margin: 0 0 .55em; text-indent: 2em; }
+    .flow h2 { margin: 0 0 1.2em; font-size: 1.3em; line-height: 1.5; text-indent: 0; break-after: avoid; }
+    .flow .end { margin-top: 2.5em; text-align: center; text-indent: 0; color: var(--muted); font-size: .8em; }
+
+    /* 捲動模式 */
+    body.scroll .page-box { overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; }
+    body.scroll .flow { height: auto; columns: auto !important; padding-bottom: 40px; }
+    .next-chap { display: none; }
+    body.scroll .next-chap { display: block; margin: 8px auto 0; padding: 10px 22px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); }
+
+    /* 點畫面左右翻頁的區域（只在翻頁模式） */
+    .tap { position: absolute; top: 0; bottom: 0; z-index: 2; }
+    .tap.prev { left: 0; width: 30%; }
+    .tap.mid { left: 30%; width: 40%; }
+    .tap.next { right: 0; width: 30%; }
+    body.scroll .tap { display: none; }
+
+    /* ---------- 首頁（還沒開書） ---------- */
+    .welcome {
+      position: absolute;
+      inset: 0;
+      overflow-y: auto;
+      padding: 30px 18px 40px;
+    }
+
+    .welcome-inner { max-width: 560px; margin: 0 auto; }
+    .welcome h1 { margin: 0 0 6px; font-size: 24px; }
+    .welcome .lead { margin: 0 0 18px; color: var(--muted); font-size: 14px; line-height: 1.7; }
+
+    .drop {
+      display: grid;
+      place-items: center;
+      gap: 6px;
+      padding: 34px 16px;
+      border: 2px dashed var(--line);
+      border-radius: 16px;
+      background: var(--card);
+      text-align: center;
+      cursor: pointer;
+      transition: border-color .15s;
+    }
+
+    .drop:hover, body.dragging .drop { border-color: var(--accent); }
+    .drop strong { font-size: 17px; }
+    .drop span { font-size: 13px; color: var(--muted); }
+
+    .shelf-h { margin: 26px 0 8px; font-size: 14px; color: var(--muted); font-weight: 600; }
+    .shelf { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+
+    .shelf li {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--card);
+      border: 1px solid var(--line);
+    }
+
+    .shelf .open { flex: 1; min-width: 0; text-align: left; padding: 0; }
+    .shelf .name { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .shelf .meta { display: block; margin-top: 2px; font-size: 12px; color: var(--muted); }
+    .shelf .del { padding: 4px 8px; color: var(--muted); font-size: 13px; border-radius: 8px; }
+    .shelf .del:hover { background: var(--line); }
+
+    .note { margin-top: 22px; font-size: 12px; color: var(--muted); line-height: 1.7; }
+
+    /* ---------- 目錄、設定（側邊抽屜） ---------- */
+    .sheet {
+      position: fixed;
+      z-index: 20;
+      top: 0;
+      bottom: 0;
+      width: min(340px, 86vw);
+      display: flex;
+      flex-direction: column;
+      background: var(--card);
+      color: var(--fg);
+      box-shadow: 0 0 30px rgba(0, 0, 0, .25);
+      transition: transform .22s ease;
+    }
+
+    .sheet.left { left: 0; transform: translateX(-105%); }
+    .sheet.right { right: 0; transform: translateX(105%); }
+    .sheet.open { transform: none; }
+
+    .sheet-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: max(14px, env(safe-area-inset-top)) 16px 10px;
+      border-bottom: 1px solid var(--line);
+      font-weight: 700;
+    }
+
+    .sheet-body { flex: 1; overflow-y: auto; padding: 8px 0 max(16px, env(safe-area-inset-bottom)); }
+
+    .toc { list-style: none; margin: 0; padding: 0; }
+    .toc button { display: block; width: 100%; padding: 9px 18px; text-align: left; font-size: 15px; line-height: 1.4; }
+    .toc button:hover { background: var(--line); }
+    .toc button.cur { color: var(--accent); font-weight: 700; }
+
+    .set { padding: 10px 18px; }
+    .set h3 { margin: 0 0 8px; font-size: 13px; color: var(--muted); font-weight: 600; }
+    .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+    .chip {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      font-size: 14px;
+    }
+
+    .chip[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); font-weight: 700; }
+    .chip.sw { width: 34px; height: 34px; padding: 0; }
+    .sw.paper { background: #f6efe1; } .sw.white { background: #fff; } .sw.green { background: #dcebd8; } .sw.dark { background: #15181d; }
+    .val { min-width: 3.2em; text-align: center; font-variant-numeric: tabular-nums; }
+    .set select { padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); }
+
+    .tabs { display: flex; gap: 2px; }
+    .tab { padding: 6px 12px; border-radius: 999px; font-weight: 600; color: var(--muted); }
+    .tab[aria-selected="true"] { color: var(--accent); background: var(--line); }
+
+    .hits { list-style: none; margin: 0; padding: 0; }
+    .hits li { display: flex; align-items: flex-start; border-bottom: 1px solid var(--line); }
+    .hits .go { flex: 1; min-width: 0; padding: 10px 18px; text-align: left; }
+    .hits .go:hover { background: var(--line); }
+    .hits .h { display: block; font-size: 12px; color: var(--accent); }
+    .hits .t { display: block; margin-top: 2px; font-size: 14px; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .hits mark { background: rgba(250, 204, 21, .45); color: inherit; border-radius: 2px; }
+    .hits .x { padding: 10px 14px; color: var(--muted); font-size: 13px; }
+    .empty { margin: 14px 18px; font-size: 13px; color: var(--muted); line-height: 1.6; }
+    .find { display: flex; gap: 6px; padding: 10px 14px 4px; }
+    .find input { flex: 1; min-width: 0; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); font-size: 16px; }
+
+    .resume {
+      display: block;
+      width: 100%;
+      margin-top: 14px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: var(--accent);
+      color: var(--bg);
+      text-align: left;
+    }
+
+    .resume small { display: block; opacity: .85; font-size: 12px; }
+    .resume b { display: block; margin-top: 2px; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .flow p.flash { animation: flash 1.6s ease; }
+    @keyframes flash { 0%, 40% { background: rgba(250, 204, 21, .35); } 100% { background: transparent; } }
+
+    .scrim { position: fixed; inset: 0; z-index: 15; background: rgba(0, 0, 0, .3); opacity: 0; pointer-events: none; transition: opacity .2s; }
+    .scrim.show { opacity: 1; pointer-events: auto; }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 70px;
+      z-index: 30;
+      transform: translateX(-50%);
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, .78);
+      color: #fff;
+      font-size: 14px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .2s;
+    }
+
+    .toast.show { opacity: 1; }
+
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body data-theme="paper">
+
+  <header class="bar top">
+    <a class="home" href="../" aria-label="回君君的首頁">‹</a>
+    <div class="title" id="title">TXT 閱讀器</div>
+    <button class="btn" id="btnMark" type="button" hidden title="把目前這頁加入書籤">加書籤</button>
+    <button class="btn" id="btnToc" type="button" disabled>目錄</button>
+    <button class="btn" id="btnDark" type="button" title="切換深色模式">深色</button>
+    <button class="btn" id="btnSet" type="button">設定</button>
+    <button class="btn" id="btnOpen" type="button">開啟</button>
+  </header>
+
+  <main>
+    <!-- 首頁：選檔＋書架 -->
+    <section class="welcome" id="welcome">
+      <div class="welcome-inner">
+        <h1>TXT 閱讀器</h1>
+        <p class="lead">把 TXT 或 PDF 小說變成像書一樣一頁一頁翻。會自動判斷編碼、找出章節做目錄、把簡體轉成繁體，也會記住讀到哪裡。</p>
+        <div class="drop" id="drop" role="button" tabindex="0">
+          <strong>選擇 TXT 或 PDF 檔</strong>
+          <span>或把檔案拖曳到這裡</span>
+        </div>
+        <button class="resume" id="resume" type="button" hidden></button>
+        <h2 class="shelf-h" id="shelfH" hidden>書架</h2>
+        <ul class="shelf" id="shelf"></ul>
+        <p class="note">檔案只在你自己的瀏覽器裡讀取，不會上傳到任何地方。書架和進度存在這個瀏覽器裡，換電腦或清除瀏覽資料就會不見。<br />
+        畫面固定大小，請用「設定」調整字體大小。<br />
+        翻頁：點畫面左右兩側、左右方向鍵、空白鍵，或在手機上左右滑。點畫面中間可以隱藏上下列。</p>
+      </div>
+    </section>
+
+    <!-- 閱讀區 -->
+    <section class="viewer" id="viewer" hidden>
+      <div class="page-box" id="box">
+        <article class="flow" id="flow"></article>
+        <button class="next-chap" id="nextChap" type="button">下一章</button>
+      </div>
+      <div class="tap prev" id="tapPrev"></div>
+      <div class="tap mid" id="tapMid"></div>
+      <div class="tap next" id="tapNext"></div>
+    </section>
+  </main>
+
+  <footer class="bar bottom" id="bottom" hidden>
+    <span class="chap" id="chapName"></span>
+    <span id="pageNo"></span>
+    <input type="range" id="seek" min="0" max="0" value="0" aria-label="跳到章節" />
+    <span class="pct" id="pct">0%</span>
+  </footer>
+
+  <!-- 目錄 -->
+  <aside class="sheet left" id="tocSheet" aria-label="目錄">
+    <div class="sheet-head">
+      <div class="tabs" role="tablist">
+        <button class="tab" type="button" data-tab="toc" aria-selected="true">目錄</button>
+        <button class="tab" type="button" data-tab="marks" aria-selected="false">書籤</button>
+        <button class="tab" type="button" data-tab="find" aria-selected="false">搜尋</button>
+      </div>
+      <button class="btn" type="button" data-close>關閉</button>
+    </div>
+    <div class="sheet-body" data-pane="toc"><ul class="toc" id="toc"></ul></div>
+    <div class="sheet-body" data-pane="marks" hidden><ul class="hits" id="marks"></ul><p class="empty" id="marksEmpty">還沒有書籤。看到想留下的地方，按上方的「加書籤」。</p></div>
+    <div class="sheet-body" data-pane="find" hidden>
+      <form class="find" id="findForm"><input type="search" id="findQ" placeholder="搜尋書裡的文字" enterkeyhint="search" /><button class="chip" type="submit">找</button></form>
+      <p class="empty" id="findInfo"></p>
+      <ul class="hits" id="hits"></ul>
+    </div>
+  </aside>
+
+  <!-- 設定 -->
+  <aside class="sheet right" id="setSheet" aria-label="設定">
+    <div class="sheet-head"><span>設定</span><button class="btn" type="button" data-close>關閉</button></div>
+    <div class="sheet-body">
+      <div class="set">
+        <h3>字體大小</h3>
+        <div class="row"><button class="chip" type="button" id="fsDown">A−</button><span class="val" id="fsVal"></span><button class="chip" type="button" id="fsUp">A＋</button></div>
+      </div>
+      <div class="set">
+        <h3>行距</h3>
+        <div class="row" id="lhRow"></div>
+      </div>
+      <div class="set">
+        <h3>字型</h3>
+        <div class="row" id="ffRow"></div>
+      </div>
+      <div class="set">
+        <h3>背景</h3>
+        <div class="row" id="themeRow"></div>
+      </div>
+      <div class="set">
+        <h3>閱讀方式</h3>
+        <div class="row" id="modeRow"></div>
+      </div>
+      <div class="set">
+        <h3>簡轉繁</h3>
+        <div class="row" id="s2tRow"></div>
+      </div>
+      <div class="set" id="encSet">
+        <h3>文字編碼（亂碼時換一個試試）</h3>
+        <div class="row">
+          <select id="enc">
+            <option value="auto">自動判斷</option>
+            <option value="utf-8">UTF-8</option>
+            <option value="big5">Big5（繁體）</option>
+            <option value="gb18030">GBK / GB18030（簡體）</option>
+            <option value="utf-16le">UTF-16</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <div class="scrim" id="scrim"></div>
+  <div class="toast" id="toast"></div>
+  <input type="file" id="file" accept=".txt,.pdf,text/plain,application/pdf" hidden />
+
+  <script>
+  (() => {
+    "use strict";
+    const $ = (id) => document.getElementById(id);
+
+    // ---------- 設定（存在 localStorage） ----------
+    const DEF = { fs: 19, lh: 1.9, ff: "sans", theme: matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "paper", mode: "page", light: "paper", s2t: "auto" };
+    let S = { ...DEF };
+    try { S = { ...DEF, ...JSON.parse(localStorage.getItem("jyun-reader-set") || "{}") }; } catch (e) {}
+    const saveSet = () => localStorage.setItem("jyun-reader-set", JSON.stringify(S));
+
+    const FONTS = {
+      sans: ["黑體", 'system-ui, -apple-system, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif'],
+      serif: ["明體", '"Noto Serif TC", "Songti TC", "PMingLiU", "MingLiU", serif'],
+      kai: ["楷體", '"BiauKai", "Kaiti TC", "STKaiti", "DFKai-SB", "標楷體", "KaiTi", serif'],
+      round: ["圓體", '"Yuanti TC", "jf-openhuninn-2.0", "Noto Sans TC", system-ui, sans-serif'],
+    };
+    const THEMES = { paper: "米黃", white: "白", green: "護眼綠", dark: "深色" };
+    const MODES = { page: "翻頁", scroll: "捲動" };
+    const LHS = [1.6, 1.9, 2.2, 2.5];
+    const S2T = { auto: "自動（簡體才轉）", on: "一律轉", off: "不轉" };
+
+    // ---------- 書架（IndexedDB） ----------
+    const db = new Promise((ok, bad) => {
+      const r = indexedDB.open("jyun-reader", 1);
+      r.onupgradeneeded = () => r.result.createObjectStore("books", { keyPath: "id" });
+      r.onsuccess = () => ok(r.result);
+      r.onerror = () => bad(r.error);
+    });
+    async function store(mode) { return (await db).transaction("books", mode).objectStore("books"); }
+    const req = (r) => new Promise((ok, bad) => { r.onsuccess = () => ok(r.result); r.onerror = () => bad(r.error); });
+    const dbAll = async () => req((await store("readonly")).getAll());
+    const dbGet = async (id) => req((await store("readonly")).get(id));
+    const dbPut = async (v) => req((await store("readwrite")).put(v));
+    const dbDel = async (id) => req((await store("readwrite")).delete(id));
+
+    // ---------- 編碼判斷 ----------
+    // 常用字（繁＋簡），用來判斷 Big5 和 GBK 哪一個解出來比較像正常中文
+    const COMMON = new Set("的一是了我不人在他有這这個个上們们來来到時时大地為为子中你說说生國国年著着就那和要她出也得裡里後后自以會会家可下而過过天去能對对小多然於于心學学麼么之都好看起發发當当沒没成只如事把還还用第樣样道想作種种開开美總总從从無无情己面最女但現现前些所同日手又行意動动方期它頭头經经長长兒儿回位分愛爱老因很給给名法間间知世什兩两次使身者被高已親亲其進进此話话常與与活正感見见明問问力理爾尔點点文幾几定本公特做外孩相西果走將将月十實实向聲声車车全信重三機机工物氣气每並并別别真打太新比才便夫再書书部水像眼等體体卻却加電电主界門门利海受聽听表德少克代員员許许先口由死安寫写性馬马光白或住難难望教命花結结樂乐色".split(""));
+    function score(s) {
+      let good = 0, bad = 0;
+      const n = Math.min(s.length, 60000);
+      for (let i = 0; i < n; i++) {
+        const c = s[i];
+        if (c === "\uFFFD") bad += 5;
+        else if (COMMON.has(c)) good++;
+      }
+      return good - bad;
+    }
+    function decode(buf, enc) {
+      const u8 = new Uint8Array(buf);
+      if (enc && enc !== "auto") return new TextDecoder(enc).decode(u8);
+      if (u8[0] === 0xFF && u8[1] === 0xFE) return new TextDecoder("utf-16le").decode(u8);
+      if (u8[0] === 0xFE && u8[1] === 0xFF) return new TextDecoder("utf-16be").decode(u8);
+      try { return new TextDecoder("utf-8", { fatal: true }).decode(u8); } catch (e) {}
+      const big5 = new TextDecoder("big5").decode(u8);
+      const gb = new TextDecoder("gb18030").decode(u8);
+      return score(big5) >= score(gb) ? big5 : gb;
+    }
+
+    // ---------- 簡轉繁（用到時才載入 opencc） ----------
+    const SIMP = "这们说来时国对过还没发问门书见长东车关开头将经爱电话让认样实应该么为万与听觉进远运钱边间号难乐区齐办务";
+    const TRAD = "這們說來時國對過還沒發問門書見長東車關開頭將經愛電話讓認樣實應該麼為萬與聽覺進遠運錢邊間號難樂區齊辦務";
+    function isSimp(text) {
+      let s = 0, t = 0;
+      const n = Math.min(text.length, 80000);
+      for (let i = 0; i < n; i++) { const c = text[i]; if (SIMP.includes(c)) s++; else if (TRAD.includes(c)) t++; }
+      return s > 20 && s > t * 2;
+    }
+    let cc = null;
+    function loadScript(src) {
+      return new Promise((ok, bad) => { const sc = document.createElement("script"); sc.src = src; sc.onload = ok; sc.onerror = bad; document.head.append(sc); });
+    }
+    async function toTrad(text) {
+      if (!cc) {
+        if (!window.OpenCC) await loadScript("lib/opencc-cn2t.js");
+        cc = window.OpenCC.Converter({ from: "cn", to: "twp" });
+      }
+      return cc(text);
+    }
+
+    // ---------- PDF（用 pdf.js 抽出文字，再接成段落） ----------
+    async function readPdf(buf) {
+      const pdfjs = await import("./lib/pdf.min.mjs");
+      pdfjs.GlobalWorkerOptions.workerSrc = new URL("lib/pdf.worker.min.mjs", location.href).href;
+      const task = pdfjs.getDocument({ data: new Uint8Array(buf), cMapUrl: new URL("lib/cmaps/", location.href).href, cMapPacked: true });
+      const doc = await task.promise;
+      const lines = [];
+      for (let i = 1; i <= doc.numPages; i++) {
+        if (i % 5 === 1) toast(`讀取 PDF：${i} / ${doc.numPages} 頁`, 4000);
+        const page = await doc.getPage(i);
+        const tc = await page.getTextContent();
+        let line = "";
+        for (const it of tc.items) {
+          if (!("str" in it)) continue;
+          line += it.str;
+          if (it.hasEOL) { lines.push(line); line = ""; }
+        }
+        if (line) lines.push(line);
+        lines.push("\f"); // 換頁
+        page.cleanup();
+      }
+      await task.destroy();
+      return joinPdfLines(lines);
+    }
+
+    // PDF 每一行都是斷開的：句子沒結束就接到下一行，遇到句號、引號結尾或很短的行才換段
+    function joinPdfLines(lines) {
+      const clean = lines.map((l) => (l === "\f" ? l : l.replace(/[\s\u3000]+$/g, "").replace(/^[\s\u3000]+/, "")));
+      const lens = clean.filter((l) => l && l !== "\f").map((l) => l.length).sort((a, b) => a - b);
+      const typical = lens.length ? lens[Math.floor(lens.length * 0.7)] : 30;
+      const out = [];
+      let cur = "";
+      const END = /[。！？!?」』”’…）)\]】：:]$/;
+      for (const l of clean) {
+        if (l === "\f" || !l) continue;
+        if (/^[-－—\s]*\d{1,4}[-－—\s]*$/.test(l)) continue; // 頁碼
+        if (CHAP_RE.test(l) && l.length <= 40) { if (cur) out.push(cur); out.push(l); cur = ""; continue; }
+        const space = /[A-Za-z0-9,.]$/.test(cur) && /^[A-Za-z0-9]/.test(l) ? " " : "";
+        cur += (cur ? space : "") + l;
+        if (END.test(l) || l.length < typical * 0.6) { out.push(cur); cur = ""; }
+      }
+      if (cur) out.push(cur);
+      return out.join("\n");
+    }
+
+    // ---------- 分章 ----------
+    const NUM = "0-9０-９零〇一二三四五六七八九十百千萬万两兩壹貳參肆伍陸柒捌玖拾佰仟";
+    const CHAP_RE = new RegExp(
+      "^(?:第[" + NUM + "]+[章回節节卷集部篇話话幕]|(?:chapter|ch\\.?)\\s*\\d+|序章|序言|序|楔子|引子|前言|尾聲|尾声|終章|终章|後記|后记|番外|外傳|外传|完結感言|完结感言)(?:[\\s　:：.、．—\\-].*|$)", "i");
+
+    function splitBook(text) {
+      const lines = text.replace(/\r\n?/g, "\n").split("\n");
+      const chaps = [];
+      let cur = { title: "開頭", paras: [] };
+      for (const raw of lines) {
+        const line = raw.replace(/^[\s\u3000\uFEFF]+|[\s\u3000]+$/g, "");
+        if (!line) continue;
+        if (line.length <= 40 && CHAP_RE.test(line)) {
+          if (cur.paras.length || chaps.length) chaps.push(cur);
+          cur = { title: line, paras: [] };
+        } else {
+          cur.paras.push(line);
+        }
+      }
+      chaps.push(cur);
+      // 開頭沒有內容就拿掉
+      if (chaps.length > 1 && !chaps[0].paras.length && chaps[0].title === "開頭") chaps.shift();
+
+      // 找不到章節（或章節太長）就每一萬多字切一段
+      const out = [];
+      const LIMIT = 15000;
+      for (const c of chaps) {
+        let len = 0, part = [], k = 1;
+        const total = c.paras.reduce((a, p) => a + p.length, 0);
+        if (total <= LIMIT * 1.5) { out.push(c); continue; }
+        for (const p of c.paras) {
+          part.push(p); len += p.length;
+          if (len >= LIMIT) { out.push({ title: chaps.length === 1 ? `第 ${out.length + 1} 部分` : `${c.title}（${k++}）`, paras: part }); part = []; len = 0; }
+        }
+        if (part.length) out.push({ title: chaps.length === 1 ? `第 ${out.length + 1} 部分` : `${c.title}（${k}）`, paras: part });
+      }
+      return out;
+    }
+
+    // ---------- 狀態 ----------
+    let book = null;   // { id, name, size, enc, text, pos: { ch, p } }
+    let chaps = [];    // [{ title, paras, start }]
+    let total = 1;     // 總字數
+    let ch = 0;        // 目前章節
+    let page = 0;      // 章節內頁數
+    let pages = 1;
+
+    const flow = $("flow"), box = $("box");
+
+    function applySet() {
+      document.body.dataset.theme = S.theme;
+      document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.body).getPropertyValue("--bg").trim() || "#f6efe1";
+      flow.style.setProperty("--fs", S.fs + "px");
+      flow.style.setProperty("--lh", S.lh);
+      flow.style.setProperty("--ff", FONTS[S.ff][1]);
+      document.body.classList.toggle("scroll", S.mode === "scroll");
+      $("fsVal").textContent = S.fs;
+      $("btnDark").textContent = S.theme === "dark" ? "淺色" : "深色";
+      if (S.theme !== "dark") S.light = S.theme;
+      const pressed = (row, val) => row.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === String(val))));
+      pressed($("lhRow"), S.lh); pressed($("ffRow"), S.ff); pressed($("themeRow"), S.theme); pressed($("modeRow"), S.mode); pressed($("s2tRow"), S.s2t);
+    }
+
+    function chips(row, map, key, cls) {
+      Object.entries(map).forEach(([v, label]) => {
+        const b = document.createElement("button");
+        b.type = "button"; b.className = "chip" + (cls ? " " + cls + " " + v : ""); b.dataset.v = v;
+        if (cls) { b.title = label; b.setAttribute("aria-label", label); } else b.textContent = label;
+        b.addEventListener("click", () => {
+          const keep = currentPos();
+          S[key] = typeof DEF[key] === "number" ? Number(v) : v;
+          saveSet(); applySet();
+          if (book) key === "s2t" ? show(book, keep) : render(keep);
+        });
+        row.append(b);
+      });
+    }
+    chips($("lhRow"), Object.fromEntries(LHS.map((x) => [x, { 1.6: "緊", 1.9: "適中", 2.2: "寬", 2.5: "很寬" }[x]])), "lh");
+    chips($("ffRow"), Object.fromEntries(Object.entries(FONTS).map(([k, v]) => [k, v[0]])), "ff");
+    chips($("themeRow"), THEMES, "theme", "sw");
+    chips($("modeRow"), MODES, "mode");
+    chips($("s2tRow"), S2T, "s2t");
+    const bumpFs = (d) => { const keep = currentPos(); S.fs = Math.max(13, Math.min(34, S.fs + d)); saveSet(); applySet(); if (book) render(keep); };
+    $("fsDown").onclick = () => bumpFs(-1);
+    $("fsUp").onclick = () => bumpFs(1);
+
+    // ---------- 排版 ----------
+    function layout() {
+      const W = box.clientWidth;
+      const spread = S.mode === "page" && window.innerWidth >= 1100 && window.innerHeight >= 500;
+      document.body.classList.toggle("spread", spread);
+      const gap = spread ? 64 : 40;
+      flow.style.columnGap = gap + "px";
+      flow.style.columnWidth = (spread ? (box.clientWidth - gap) / 2 : box.clientWidth) + "px";
+      return { step: box.clientWidth + gap, W };
+    }
+
+    function render(pos) {
+      // pos: { ch, p }  p = 這一章第幾段
+      ch = Math.max(0, Math.min(chaps.length - 1, pos.ch));
+      const c = chaps[ch];
+      flow.textContent = "";
+      const h = document.createElement("h2");
+      h.textContent = c.title;
+      flow.append(h);
+      const frag = document.createDocumentFragment();
+      c.paras.forEach((t, i) => { const p = document.createElement("p"); p.textContent = t; p.dataset.i = i; frag.append(p); });
+      flow.append(frag);
+      if (ch === chaps.length - 1) { const e = document.createElement("p"); e.className = "end"; e.textContent = "— 全書完 —"; flow.append(e); }
+      $("nextChap").hidden = ch >= chaps.length - 1;
+
+      layout();
+      const target = pos.p > 0 ? flow.querySelector(`p[data-i="${pos.p}"]`) : null;
+      if (target && pos.flash) target.classList.add("flash");
+      if (S.mode === "scroll") {
+        box.scrollTop = target ? target.offsetTop - 8 : 0;
+        if (pos.p === -1) box.scrollTop = box.scrollHeight;
+      } else {
+        box.scrollTop = 0;
+        const { step } = layout();
+        pages = Math.max(1, Math.round((flow.scrollWidth + (step - box.clientWidth)) / step));
+        page = pos.p === -1 ? pages - 1 : target ? Math.floor((target.offsetLeft + 2) / step) : 0;
+        go(page);
+      }
+      updateBar();
+    }
+
+    function go(n) {
+      const { step } = layout();
+      page = Math.max(0, Math.min(pages - 1, n));
+      box.scrollLeft = page * step;
+      updateBar();
+      savePos();
+    }
+
+    function currentPos() {
+      if (!book) return null;
+      const ps = flow.querySelectorAll("p[data-i]");
+      if (S.mode === "scroll") {
+        const top = box.scrollTop;
+        for (const p of ps) if (p.offsetTop + p.offsetHeight > top + 4) return { ch, p: Number(p.dataset.i) };
+      } else {
+        const { step } = layout();
+        const left = page * step;
+        for (const p of ps) if (p.offsetLeft + 2 >= left) return { ch, p: Number(p.dataset.i) };
+      }
+      return { ch, p: 0 };
+    }
+
+    function next() {
+      if (S.mode === "scroll") { box.scrollBy({ top: box.clientHeight * 0.9, behavior: "smooth" }); return; }
+      if (page < pages - 1) go(page + 1);
+      else if (ch < chaps.length - 1) render({ ch: ch + 1, p: 0 });
+      else toast("已經是最後一頁了");
+    }
+    function prev() {
+      if (S.mode === "scroll") { box.scrollBy({ top: -box.clientHeight * 0.9, behavior: "smooth" }); return; }
+      if (page > 0) go(page - 1);
+      else if (ch > 0) render({ ch: ch - 1, p: -1 });
+      else toast("已經是第一頁了");
+    }
+
+    function updateBar() {
+      const c = chaps[ch];
+      $("chapName").textContent = c.title;
+      $("pageNo").textContent = S.mode === "page" ? `${page + 1} / ${pages}` : "";
+      const within = S.mode === "page" ? (pages > 1 ? page / (pages - 1) : 1) : (box.scrollHeight > box.clientHeight ? box.scrollTop / (box.scrollHeight - box.clientHeight) : 1);
+      const done = (c.start + c.len * within) / total;
+      $("pct").textContent = (Math.min(1, done) * 100).toFixed(1) + "%";
+      $("seek").value = ch;
+      document.querySelectorAll("#toc button").forEach((b, i) => b.classList.toggle("cur", i === ch));
+    }
+
+    let saveT = 0;
+    function savePos() {
+      clearTimeout(saveT);
+      saveT = setTimeout(() => {
+        const pos = currentPos();
+        if (!pos || !book) return;
+        book.pos = pos;
+        book.last = Date.now();
+        book.pct = $("pct").textContent;
+        dbPut(book).catch(() => {});
+      }, 400);
+    }
+
+    // ---------- 開書 ----------
+    async function openFile(f) {
+      if (!f) return;
+      if (f.size > 100 * 1024 * 1024) return toast("檔案太大了（超過 100MB）");
+      const isPdf = /\.pdf$/i.test(f.name) || f.type === "application/pdf";
+      const buf = await f.arrayBuffer();
+      const id = f.name + "|" + f.size;
+      const old = await dbGet(id).catch(() => null);
+      if (old && isPdf) return show(old);
+      const enc = (old && old.enc) || "auto";
+      let text;
+      if (isPdf) {
+        try { text = await readPdf(buf); } catch (e) { console.error(e); return toast("這個 PDF 打不開（可能有密碼或檔案壞掉）", 3000); }
+        if (text.replace(/\s/g, "").length < 50) return toast("這個 PDF 是掃描的圖片，沒有文字可以讀", 3500);
+        toast("PDF 讀取完成");
+      } else text = decode(buf, enc);
+      const name = f.name.replace(/\.(txt|pdf)$/i, "");
+      const b = old ? { ...old, text, buf } : { id, name, size: f.size, kind: isPdf ? "pdf" : "txt", enc, text, buf: isPdf ? null : buf, pos: { ch: 0, p: 0 }, last: Date.now() };
+      await dbPut(b).catch(() => toast("瀏覽器空間不足，這本書沒辦法存進書架"));
+      show(b);
+    }
+
+    async function show(b, keep) {
+      book = b;
+      let text = b.text;
+      const conv = S.s2t === "on" || (S.s2t === "auto" && isSimp(text));
+      if (conv) {
+        toast("簡轉繁中…", 5000);
+        try { text = await toTrad(text); toast(S.s2t === "auto" ? "偵測到簡體，已自動轉成繁體" : "已轉成繁體"); }
+        catch (e) { toast("簡轉繁載入失敗，先顯示原文", 2500); }
+      }
+      chaps = splitBook(text);
+      let start = 0;
+      chaps.forEach((c) => { c.len = c.paras.reduce((a, p) => a + p.length, 0) + c.title.length; c.start = start; start += c.len; });
+      total = Math.max(1, start);
+      $("title").textContent = b.name;
+      document.title = b.name + "｜TXT 閱讀器";
+      $("enc").value = b.enc || "auto";
+      $("encSet").hidden = b.kind === "pdf";
+      $("welcome").hidden = true;
+      $("viewer").hidden = false;
+      $("bottom").hidden = false;
+      $("btnToc").disabled = false;
+      $("btnMark").hidden = false;
+      $("btnOpen").textContent = "書架";
+      book.marks = book.marks || [];
+      drawMarks();
+      $("findQ").value = ""; $("hits").textContent = ""; $("findInfo").textContent = "";
+      $("seek").max = chaps.length - 1;
+      const toc = $("toc");
+      toc.textContent = "";
+      chaps.forEach((c, i) => {
+        const li = document.createElement("li");
+        const bt = document.createElement("button");
+        bt.type = "button"; bt.textContent = c.title;
+        bt.onclick = () => { closeSheets(); render({ ch: i, p: 0 }); };
+        li.append(bt); toc.append(li);
+      });
+      requestAnimationFrame(() => render(keep || b.pos || { ch: 0, p: 0 }));
+    }
+
+    async function showShelf() {
+      book = null;
+      document.title = "TXT 閱讀器";
+      $("title").textContent = "TXT 閱讀器";
+      $("welcome").hidden = false;
+      $("viewer").hidden = true;
+      $("bottom").hidden = true;
+      $("btnToc").disabled = true;
+      $("btnMark").hidden = true;
+      $("btnOpen").textContent = "開啟";
+      document.body.classList.remove("immersive");
+      const list = (await dbAll().catch(() => [])).sort((a, b) => (b.last || 0) - (a.last || 0));
+      const ul = $("shelf");
+      ul.textContent = "";
+      $("shelfH").hidden = !list.length;
+      const r = $("resume");
+      r.hidden = !list.length;
+      if (list.length) {
+        r.textContent = "";
+        const sm = document.createElement("small"); sm.textContent = `繼續上次閱讀・${list[0].pct || "0%"}`;
+        const bb = document.createElement("b"); bb.textContent = list[0].name;
+        r.append(sm, bb);
+        r.onclick = () => show(list[0]);
+      }
+      list.forEach((b) => {
+        const li = document.createElement("li");
+        const o = document.createElement("button");
+        o.type = "button"; o.className = "open";
+        const n = document.createElement("span"); n.className = "name"; n.textContent = b.name;
+        const m = document.createElement("span"); m.className = "meta";
+        m.textContent = `讀到 ${b.pct || "0%"}・${(b.size / 1024 / 1024).toFixed(1)} MB・${new Date(b.last || Date.now()).toLocaleDateString("zh-TW")}`;
+        o.append(n, m);
+        o.onclick = () => show(b);
+        const d = document.createElement("button");
+        d.type = "button"; d.className = "del"; d.textContent = "刪除";
+        d.onclick = async () => { if (confirm(`把「${b.name}」從書架刪除？`)) { await dbDel(b.id); showShelf(); } };
+        li.append(o, d); ul.append(li);
+      });
+    }
+
+    // ---------- 書籤 ----------
+    function hitRow(head, text, onGo, onDel, q) {
+      const li = document.createElement("li");
+      const g = document.createElement("button");
+      g.type = "button"; g.className = "go";
+      const h = document.createElement("span"); h.className = "h"; h.textContent = head;
+      const t = document.createElement("span"); t.className = "t";
+      if (q) {
+        const i = text.toLowerCase().indexOf(q.toLowerCase());
+        const from = Math.max(0, i - 18);
+        t.append((from ? "…" : "") + text.slice(from, i));
+        const mk = document.createElement("mark"); mk.textContent = text.slice(i, i + q.length);
+        t.append(mk, text.slice(i + q.length, i + q.length + 60));
+      } else t.textContent = text;
+      g.append(h, t);
+      g.onclick = onGo;
+      li.append(g);
+      if (onDel) { const x = document.createElement("button"); x.type = "button"; x.className = "x"; x.textContent = "刪除"; x.onclick = onDel; li.append(x); }
+      return li;
+    }
+
+    function drawMarks() {
+      const ul = $("marks");
+      ul.textContent = "";
+      const ms = (book.marks || []).slice().sort((a, b) => a.ch - b.ch || a.p - b.p);
+      $("marksEmpty").hidden = ms.length > 0;
+      ms.forEach((m) => {
+        ul.append(hitRow(
+          `${(chaps[m.ch] || {}).title || ""}・${new Date(m.time).toLocaleDateString("zh-TW")}`,
+          m.text,
+          () => { closeSheets(); render({ ch: m.ch, p: m.p, flash: true }); },
+          () => { book.marks = book.marks.filter((x) => x !== m); dbPut(book).catch(() => {}); drawMarks(); }
+        ));
+      });
+    }
+
+    $("btnMark").onclick = () => {
+      const pos = currentPos();
+      if (!pos) return;
+      if (book.marks.some((m) => m.ch === pos.ch && m.p === pos.p)) return toast("這裡已經有書籤了");
+      const text = pos.p >= 0 ? (chaps[pos.ch].paras[pos.p] || chaps[pos.ch].title) : chaps[pos.ch].title;
+      book.marks.push({ ch: pos.ch, p: pos.p, text: text.slice(0, 80), time: Date.now() });
+      dbPut(book).catch(() => {});
+      drawMarks();
+      toast("已加入書籤");
+    };
+
+    // ---------- 搜尋 ----------
+    $("findForm").onsubmit = (e) => {
+      e.preventDefault();
+      const q = $("findQ").value.trim();
+      const ul = $("hits");
+      ul.textContent = "";
+      if (!q) return;
+      let n = 0;
+      const ql = q.toLowerCase();
+      outer: for (let c = 0; c < chaps.length; c++) {
+        const ps = chaps[c].paras;
+        for (let i = 0; i < ps.length; i++) {
+          if (!ps[i].toLowerCase().includes(ql)) continue;
+          n++;
+          if (n <= 300) ul.append(hitRow(chaps[c].title, ps[i], () => { closeSheets(); render({ ch: c, p: i, flash: true }); }, null, q));
+          if (n > 300) break outer;
+        }
+      }
+      $("findInfo").textContent = n ? (n > 300 ? "找到超過 300 筆，只列出前 300 筆" : `找到 ${n} 筆`) : "找不到";
+    };
+
+    // ---------- 分頁籤（目錄／書籤／搜尋） ----------
+    function tab(name) {
+      document.querySelectorAll(".tab").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === name)));
+      document.querySelectorAll("[data-pane]").forEach((p) => (p.hidden = p.dataset.pane !== name));
+      if (name === "find") setTimeout(() => $("findQ").focus(), 50);
+    }
+    document.querySelectorAll(".tab").forEach((b) => (b.onclick = () => tab(b.dataset.tab)));
+
+    // ---------- 畫面固定，不能放大縮小 ----------
+    ["gesturestart", "gesturechange"].forEach((t) => document.addEventListener(t, (e) => e.preventDefault()));
+    document.addEventListener("touchmove", (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+    window.addEventListener("wheel", (e) => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
+    document.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && ["+", "=", "-", "0"].includes(e.key)) e.preventDefault(); });
+
+    // ---------- 抽屜、提示 ----------
+    function openSheet(id) { closeSheets(); $(id).classList.add("open"); $("scrim").classList.add("show"); }
+    function closeSheets() { document.querySelectorAll(".sheet").forEach((s) => s.classList.remove("open")); $("scrim").classList.remove("show"); }
+    let toastT = 0;
+    function toast(t, ms) { const el = $("toast"); el.textContent = t; el.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("show"), ms || 1600); }
+
+    $("btnToc").onclick = () => { openSheet("tocSheet"); tab("toc"); const cur = $("toc").querySelector(".cur"); if (cur) cur.scrollIntoView({ block: "center" }); };
+    $("btnSet").onclick = () => openSheet("setSheet");
+    $("btnDark").onclick = () => { S.theme = S.theme === "dark" ? (S.light || "paper") : "dark"; saveSet(); applySet(); };
+    $("scrim").onclick = closeSheets;
+    document.querySelectorAll("[data-close]").forEach((b) => (b.onclick = closeSheets));
+    $("btnOpen").onclick = () => (book ? showShelf() : $("file").click());
+    $("drop").onclick = () => $("file").click();
+    $("drop").onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("file").click(); } };
+    $("file").onchange = (e) => { openFile(e.target.files[0]); e.target.value = ""; };
+    $("nextChap").onclick = () => render({ ch: ch + 1, p: 0 });
+    $("seek").oninput = (e) => render({ ch: Number(e.target.value), p: 0 });
+
+    $("enc").onchange = async (e) => {
+      if (!book) return;
+      const buf = book.buf || (await dbGet(book.id)).buf;
+      if (!buf) return toast("請重新開啟這個檔案");
+      book.enc = e.target.value;
+      book.text = decode(buf, book.enc);
+      book.pos = { ch: 0, p: 0 };
+      await dbPut(book).catch(() => {});
+      show(book);
+      toast("已換成 " + e.target.selectedOptions[0].textContent);
+    };
+
+    // 點畫面翻頁
+    $("tapPrev").onclick = prev;
+    $("tapNext").onclick = next;
+    $("tapMid").onclick = () => document.body.classList.toggle("immersive");
+    box.addEventListener("scroll", () => { if (S.mode === "scroll" && book) { updateBar(); savePos(); } }, { passive: true });
+
+    // 手機左右滑
+    let sx = 0, sy = 0;
+    $("viewer").addEventListener("touchstart", (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+    $("viewer").addEventListener("touchend", (e) => {
+      if (S.mode !== "page") return;
+      const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) { e.preventDefault(); dx < 0 ? next() : prev(); }
+    });
+
+    // 鍵盤
+    document.addEventListener("keydown", (e) => {
+      if (!book || e.target.closest("input, select") || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === "Escape") return closeSheets();
+      if (["ArrowRight", "PageDown", " "].includes(e.key) && !(e.key === " " && e.shiftKey)) { e.preventDefault(); next(); }
+      else if (["ArrowLeft", "PageUp"].includes(e.key) || (e.key === " " && e.shiftKey)) { e.preventDefault(); prev(); }
+    });
+
+    // 滑鼠滾輪也能翻頁（翻頁模式）
+    let wheelT = 0;
+    $("viewer").addEventListener("wheel", (e) => {
+      if (S.mode !== "page" || !book) return;
+      e.preventDefault();
+      if (Date.now() - wheelT < 350 || Math.abs(e.deltaY) < 8) return;
+      wheelT = Date.now();
+      e.deltaY > 0 ? next() : prev();
+    }, { passive: false });
+
+    // 拖曳檔案
+    ["dragenter", "dragover"].forEach((t) => document.addEventListener(t, (e) => { e.preventDefault(); document.body.classList.add("dragging"); }));
+    ["dragleave", "drop"].forEach((t) => document.addEventListener(t, (e) => { e.preventDefault(); document.body.classList.remove("dragging"); }));
+    document.addEventListener("drop", (e) => openFile(e.dataTransfer.files[0]));
+
+    // 視窗大小改變時重新排版
+    let rsT = 0;
+    window.addEventListener("resize", () => { if (!book) return; const keep = currentPos(); clearTimeout(rsT); rsT = setTimeout(() => render(keep), 150); });
+
+    applySet();
+    showShelf();
+  })();
+  </script>
+</body>
+</html>
