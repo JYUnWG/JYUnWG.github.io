@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="閱讀器" />
   <meta name="theme-color" content="#f6efe1" />
-  <title>TXT / PDF / 漫畫 閱讀器</title>
+  <title>閱讀器（TXT / EPUB / PDF / 漫畫）</title>
 
   <!--
     TXT / PDF 閱讀器（君君的小工具）
@@ -278,6 +278,13 @@
     .pdf-only { display: none; }
     body.pdfbook .pdf-only { display: block; }
 
+    /* EPUB 插圖 */
+    .flow figure { margin: .6em 0 1em; text-align: center; text-indent: 0; break-inside: avoid; }
+    .flow figure img { display: inline-block; max-width: 100%; max-height: calc(var(--boxh, 600px) - 2em); width: auto; height: auto; border-radius: 4px; cursor: zoom-in; }
+    body.scroll .flow figure img { max-height: 85vh; }
+    .zoom { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(0, 0, 0, .9); cursor: zoom-out; }
+    .zoom img { max-width: 100vw; max-height: 100svh; object-fit: contain; }
+
     .flow p.flash { animation: flash 1.6s ease; }
     @keyframes flash { 0%, 40% { background: rgba(250, 204, 21, .35); } 100% { background: transparent; } }
 
@@ -322,9 +329,9 @@
     <section class="welcome" id="welcome">
       <div class="welcome-inner">
         <h1>閱讀器</h1>
-        <p class="lead">把 TXT 或 PDF 小說變成像書一樣一頁一頁翻。會自動判斷編碼、找出章節做目錄、把簡體轉成繁體，也會記住讀到哪裡。<br />掃描版 PDF、圖片和 ZIP / CBZ 漫畫會用原本的圖片一頁一頁翻。</p>
+        <p class="lead">把 TXT、EPUB 或 PDF 小說變成像書一樣一頁一頁翻。會自動判斷編碼、找出章節做目錄、把簡體轉成繁體，也會記住讀到哪裡。<br />掃描版 PDF、圖片、ZIP / CBZ 和漫畫 EPUB 會用原本的圖片一頁一頁翻。</p>
         <div class="drop" id="drop" role="button" tabindex="0">
-          <strong>選擇 TXT、PDF、圖片或 ZIP 檔</strong>
+          <strong>選擇 TXT、EPUB、PDF、圖片或 ZIP 檔</strong>
           <span>或把檔案拖曳到這裡（圖片可以一次選很多張）</span>
         </div>
         <button class="resume" id="resume" type="button" hidden></button>
@@ -333,7 +340,7 @@
         <p class="note">檔案只在你自己的瀏覽器裡讀取，不會上傳到任何地方。書架和進度存在這個瀏覽器裡，換電腦或清除瀏覽資料就會不見。<br />
         畫面固定大小，請用「設定」調整字體大小。<br />
         翻頁：點畫面左右兩側、左右方向鍵、空白鍵，或在手機上左右滑。點畫面中間可以隱藏上下列。<br />
-        看日漫可以在「設定」改成「右到左」；寬螢幕會兩頁並排（第一頁封面自己一頁）。圖片書很大時可能存不進書架，進度一樣會記住，下次重新選檔就能接著看。</p>
+        翻頁方向可以在「設定」改成「點左邊翻下一頁」（看日漫很方便）；寬螢幕會兩頁並排（第一頁封面自己一頁）。圖片書很大時可能存不進書架，進度一樣會記住，下次重新選檔就能接著看。</p>
       </div>
     </section>
 
@@ -380,7 +387,7 @@
   <aside class="sheet right" id="setSheet" aria-label="設定">
     <div class="sheet-head"><span>設定</span><button class="btn" type="button" data-close>關閉</button></div>
     <div class="sheet-body">
-      <div class="set img-only">
+      <div class="set">
         <h3>翻頁方向</h3>
         <div class="row" id="dirRow"></div>
       </div>
@@ -433,7 +440,7 @@
 
   <div class="scrim" id="scrim"></div>
   <div class="toast" id="toast"></div>
-  <input type="file" id="file" accept=".txt,.pdf,.zip,.cbz,text/plain,application/pdf,application/zip,image/*" multiple hidden />
+  <input type="file" id="file" accept=".txt,.epub,.pdf,.zip,.cbz,application/epub+zip,text/plain,application/pdf,application/zip,image/*" multiple hidden />
 
   <script>
   (() => {
@@ -456,7 +463,7 @@
     const MODES = { page: "翻頁", scroll: "捲動" };
     const LHS = [1.6, 1.9, 2.2, 2.5];
     const S2T = { auto: "自動（簡體才轉）", on: "一律轉", off: "不轉" };
-    const DIRS = { ltr: "左到右（一般）", rtl: "右到左（日漫）" };
+    const DIRS = { ltr: "點右邊翻下一頁", rtl: "點左邊翻下一頁（日漫）" };
     const SPREADS = { auto: "自動", single: "單頁", double: "兩頁並排" };
 
     // ---------- 書架（IndexedDB） ----------
@@ -766,6 +773,7 @@
       const gap = spread ? 64 : 40;
       flow.style.columnGap = gap + "px";
       flow.style.columnWidth = (spread ? (box.clientWidth - gap) / 2 : box.clientWidth) + "px";
+      flow.style.setProperty("--boxh", box.clientHeight + "px");
       return { step: box.clientWidth + gap, W };
     }
 
@@ -778,13 +786,24 @@
       h.textContent = c.title;
       flow.append(h);
       const frag = document.createDocumentFragment();
-      c.paras.forEach((t, i) => { const p = document.createElement("p"); p.textContent = t; p.dataset.i = i; frag.append(p); });
+      c.paras.forEach((t, i) => {
+        let el;
+        if (t.charCodeAt(0) === 0 && t.startsWith(IMG_MARK)) {
+          // EPUB 插圖
+          el = document.createElement("figure");
+          const img = document.createElement("img");
+          img.alt = "插圖"; img.loading = "eager"; img.src = resUrl(t.slice(IMG_MARK.length));
+          img.onclick = (e) => { e.stopPropagation(); zoomImg(img.src); };
+          el.append(img);
+        } else { el = document.createElement("p"); el.textContent = t; }
+        el.dataset.i = i; frag.append(el);
+      });
       flow.append(frag);
       if (ch === chaps.length - 1) { const e = document.createElement("p"); e.className = "end"; e.textContent = "— 全書完 —"; flow.append(e); }
       $("nextChap").hidden = ch >= chaps.length - 1;
 
       layout();
-      const target = pos.p > 0 ? flow.querySelector(`p[data-i="${pos.p}"]`) : null;
+      const target = pos.p > 0 ? flow.querySelector(`[data-i="${pos.p}"]`) : null;
       if (target && pos.flash) target.classList.add("flash");
       if (S.mode === "scroll") {
         box.scrollTop = target ? target.offsetTop - 8 : 0;
@@ -795,6 +814,8 @@
         pages = Math.max(1, Math.round((flow.scrollWidth + (step - box.clientWidth)) / step));
         page = pos.p === -1 ? pages - 1 : target ? Math.floor((target.offsetLeft + 2) / step) : 0;
         go(page);
+        // 插圖載入後版面會變長，重新算頁數
+        flow.querySelectorAll("figure img").forEach((im) => { if (!im.complete) im.addEventListener("load", () => { const st = layout().step; pages = Math.max(1, Math.round((flow.scrollWidth + (st - box.clientWidth)) / st)); updateBar(); }, { once: true }); });
       }
       updateBar();
     }
@@ -810,7 +831,7 @@
     function currentPos() {
       if (!book) return null;
       if (isImg()) return { pg };
-      const ps = flow.querySelectorAll("p[data-i]");
+      const ps = flow.querySelectorAll("[data-i]");
       if (S.mode === "scroll") {
         const top = box.scrollTop;
         for (const p of ps) if (p.offsetTop + p.offsetHeight > top + 4) return { ch, p: Number(p.dataset.i) };
@@ -886,9 +907,164 @@
       }
     }
 
+    // ---------- EPUB ----------
+    // EPUB 是 ZIP：META-INF/container.xml → OPF（書名、檔案清單、閱讀順序）→ 目錄（nav 或 NCX）→ 每一章的 XHTML
+    const IMG_MARK = "\u0000img:";
+    const resUrls = new Map();
+    function resUrl(key) {
+      let u = resUrls.get(key);
+      if (!u && book && book.res && book.res[key]) { u = URL.createObjectURL(book.res[key]); resUrls.set(key, u); }
+      return u || "";
+    }
+    function clearRes() { resUrls.forEach((u) => URL.revokeObjectURL(u)); resUrls.clear(); }
+    function zoomImg(src) {
+      const z = document.createElement("div"); z.className = "zoom";
+      const im = document.createElement("img"); im.src = src; im.alt = "插圖";
+      z.append(im); z.onclick = () => z.remove(); document.body.append(z);
+    }
+
+    const BLOCK = new Set("p div h1 h2 h3 h4 h5 h6 li blockquote pre tr dt dd figcaption section article aside header footer table ul ol dl figure hr body".split(" "));
+    const resolve = (base, href) => {
+      try { return decodeURIComponent(new URL(href, "http://x/" + base).pathname.slice(1)); } catch (e) { return href; }
+    };
+    const dirOf = (path) => path.replace(/[^/]*$/, "");
+    const xml = (u8, type) => new DOMParser().parseFromString(new TextDecoder("utf-8").decode(u8), type || "application/xml");
+
+    async function openEpub(f) {
+      toast("讀取 EPUB 中…", 8000);
+      let files;
+      try {
+        if (!window.fflate) await loadScript("lib/fflate.js");
+        const u8 = new Uint8Array(await f.arrayBuffer());
+        files = await new Promise((ok, bad) => window.fflate.unzip(u8, (err, r) => (err ? bad(err) : ok(r))));
+      } catch (e) { console.error(e); return toast("這個 EPUB 打不開（檔案可能壞掉）", 3000); }
+
+      // 有 DRM 加密的書讀不了（字型混淆不算）
+      if (files["META-INF/rights.xml"]) return toast("這本 EPUB 有 DRM 加密，只能在書城的 App 看", 4000);
+      if (files["META-INF/encryption.xml"]) {
+        const enc = xml(files["META-INF/encryption.xml"]);
+        const drm = [...enc.getElementsByTagNameNS("*", "EncryptedData")].some((d) => {
+          const alg = (d.getElementsByTagNameNS("*", "EncryptionMethod")[0] || { getAttribute: () => "" }).getAttribute("Algorithm") || "";
+          const uri = (d.getElementsByTagNameNS("*", "CipherReference")[0] || { getAttribute: () => "" }).getAttribute("URI") || "";
+          return !/idpf\.org\/2008\/embedding|ns\.adobe\.com\/pdf\/enc#RC/.test(alg) && !/\.(otf|ttf|woff2?)$/i.test(uri);
+        });
+        if (drm) return toast("這本 EPUB 有 DRM 加密，只能在書城的 App 看", 4000);
+      }
+
+      try {
+        const cont = xml(files["META-INF/container.xml"]);
+        const opfPath = cont.getElementsByTagNameNS("*", "rootfile")[0].getAttribute("full-path");
+        const opf = xml(files[opfPath]);
+        const base = dirOf(opfPath);
+        const title = ((opf.getElementsByTagNameNS("*", "title")[0] || {}).textContent || "").trim() || f.name.replace(/\.epub$/i, "");
+        const man = {};
+        for (const it of opf.getElementsByTagNameNS("*", "item")) man[it.getAttribute("id")] = { path: resolve(base, it.getAttribute("href")), type: it.getAttribute("media-type") || "", props: it.getAttribute("properties") || "" };
+        const spineEl = opf.getElementsByTagNameNS("*", "spine")[0];
+        const spine = [...spineEl.getElementsByTagNameNS("*", "itemref")].map((r) => man[r.getAttribute("idref")]).filter((x) => x && files[x.path]);
+        const rtlBook = spineEl.getAttribute("page-progression-direction") === "rtl";
+        const fixed = [...opf.getElementsByTagNameNS("*", "meta")].some((m) => m.getAttribute("property") === "rendition:layout" && /pre-paginated/.test(m.textContent));
+
+        // 目錄：EPUB3 的 nav，沒有就用 EPUB2 的 NCX
+        const tocMap = new Map();
+        const navItem = Object.values(man).find((m) => /\bnav\b/.test(m.props));
+        if (navItem && files[navItem.path]) {
+          const nav = xml(files[navItem.path], "application/xhtml+xml");
+          const navs = [...nav.getElementsByTagNameNS("*", "nav")];
+          const tocNav = navs.find((n) => /toc/.test(n.getAttribute("epub:type") || n.getAttributeNS("http://www.idpf.org/2007/ops", "type") || "")) || navs[0];
+          if (tocNav) for (const a of tocNav.getElementsByTagNameNS("*", "a")) {
+            const pth = resolve(dirOf(navItem.path), (a.getAttribute("href") || "").split("#")[0]);
+            if (!tocMap.has(pth)) tocMap.set(pth, a.textContent.replace(/\s+/g, " ").trim());
+          }
+        }
+        const ncxId = spineEl.getAttribute("toc");
+        const ncx = (ncxId && man[ncxId]) || Object.values(man).find((m) => /ncx/.test(m.type));
+        if (!tocMap.size && ncx && files[ncx.path]) {
+          const doc = xml(files[ncx.path]);
+          for (const np of doc.getElementsByTagNameNS("*", "navPoint")) {
+            const src = (np.getElementsByTagNameNS("*", "content")[0] || { getAttribute: () => "" }).getAttribute("src") || "";
+            const label = (np.getElementsByTagNameNS("*", "text")[0] || {}).textContent || "";
+            const pth = resolve(dirOf(ncx.path), src.split("#")[0]);
+            if (src && !tocMap.has(pth)) tocMap.set(pth, label.replace(/\s+/g, " ").trim());
+          }
+        }
+
+        // 讀每一章：文字變段落，圖片變插圖
+        const res = {};
+        let nImg = 0;
+        const docs = spine.map((it) => {
+          let doc = xml(files[it.path], "application/xhtml+xml");
+          if (doc.getElementsByTagName("parsererror").length) doc = xml(files[it.path], "text/html");
+          const paras = [];
+          const imgs = [];
+          let buf = "";
+          const flush = () => { const t = buf.replace(/[\s\u3000]+/g, " ").trim(); if (t) paras.push(t); buf = ""; };
+          const addImg = (href) => {
+            if (!href) return;
+            const pth = resolve(it.path, href);
+            if (!files[pth]) return;
+            flush();
+            const key = "i" + nImg++;
+            const ext = pth.split(".").pop().toLowerCase();
+            res[key] = new Blob([files[pth]], { type: MIME[ext] || (ext === "svg" ? "image/svg+xml" : "image/jpeg") });
+            paras.push(IMG_MARK + key);
+            imgs.push(key);
+          };
+          const walk = (n) => {
+            if (n.nodeType === 3) { buf += n.nodeValue; return; }
+            if (n.nodeType !== 1) return;
+            const tag = (n.localName || "").toLowerCase();
+            if (tag === "rt" || tag === "rp" || tag === "script" || tag === "style" || tag === "head") return;
+            if (tag === "img") return addImg(n.getAttribute("src"));
+            if (tag === "image") return addImg(n.getAttribute("href") || n.getAttributeNS("http://www.w3.org/1999/xlink", "href"));
+            if (tag === "br") return flush();
+            const block = BLOCK.has(tag);
+            if (block) flush();
+            for (const c of n.childNodes) walk(c);
+            if (block) flush();
+          };
+          walk(doc.getElementsByTagName("body")[0] || doc.documentElement);
+          flush();
+          const head = doc.querySelector && doc.querySelector("h1, h2, h3");
+          return { path: it.path, paras, imgs, head: head ? head.textContent.replace(/\s+/g, " ").trim() : "" };
+        });
+
+        // 漫畫 EPUB：幾乎每一頁都只有一張圖 → 圖片翻頁
+        const textChars = docs.reduce((a, d) => a + d.paras.filter((x) => x.charCodeAt(0) !== 0).join("").length, 0);
+        const imgPages = docs.filter((d) => d.imgs.length >= 1).length;
+        if (fixed || (imgPages >= docs.length * 0.8 && textChars < docs.length * 30)) {
+          const items = [];
+          docs.forEach((d) => d.imgs.forEach((k) => items.push({ name: d.path + "#" + k, blob: res[k] })));
+          if (!items.length) return toast("這個 EPUB 裡找不到內容", 3000);
+          if (rtlBook && S.dir !== "rtl") { S.dir = "rtl"; saveSet(); applySet(); toast("這本是右到左的書，翻頁方向已改成點左邊翻下一頁", 3500); }
+          return openImages(items, title, f.name + "|" + f.size, f.size, true);
+        }
+
+        // 小說 EPUB：目錄有列到的檔案開新章，沒列到的接在前一章後面
+        const useToc = tocMap.size >= 2;
+        const out = [];
+        docs.forEach((d, k) => {
+          let tt = tocMap.get(d.path);
+          if (!d.paras.length) return;
+          if (useToc && !tt && out.length) { out[out.length - 1].paras.push(...d.paras); return; }
+          tt = tt || d.head || (k === 0 ? "封面" : `第 ${out.length + 1} 節`);
+          const paras = d.paras[0] === tt ? d.paras.slice(1) : d.paras; // 第一段就是章名的話不重複
+          out.push({ title: tt, paras });
+        });
+        if (!out.length) return toast("這個 EPUB 裡找不到內容", 3000);
+        const id = f.name + "|" + f.size;
+        const old = await dbGet(id).catch(() => null);
+        const b = old ? { ...old, chaps: out, res, missing: false } : { id, name: title, size: f.size, kind: "epub", chaps: out, res, pos: { ch: 0, p: 0 }, last: Date.now() };
+        toast("EPUB 讀取完成");
+        await saveBook(b);
+        show(b);
+      } catch (e) { console.error(e); toast("這個 EPUB 格式讀不懂，換一本試試", 3000); }
+    }
+
     async function openFiles(list) {
       const files = [...(list || [])];
       if (!files.length) return;
+      const epub = files.find((f) => /\.epub$/i.test(f.name) || f.type === "application/epub+zip");
+      if (epub) return openEpub(epub);
       const zip = files.find((f) => /\.(zip|cbz)$/i.test(f.name));
       const imgs = files.filter((f) => IMG_RE.test(f.name) || /^image\//.test(f.type));
       if (zip) return openZip(zip);
@@ -917,12 +1093,12 @@
       } catch (e) { console.error(e); toast("壓縮檔打不開（只支援 ZIP / CBZ，不支援 RAR）", 3000); }
     }
 
-    async function openImages(items, name, id, size) {
-      items.sort((a, b) => natural(a.name, b.name));
+    async function openImages(items, name, id, size, keepOrder) {
+      if (!keepOrder) items.sort((a, b) => natural(a.name, b.name));
       size = size || items.reduce((t, x) => t + x.blob.size, 0);
       id = id || "img|" + items[0].name + "|" + items.length + "|" + size;
       const old = await dbGet(id).catch(() => null);
-      const b = old ? { ...old, files: items, missing: false } : { id, name, size, kind: "images", files: items, pos: { pg: 0 }, last: Date.now() };
+      const b = old ? { ...old, files: items, missing: false } : { id, name, size, kind: "images", epub: !!keepOrder, files: items, pos: { pg: 0 }, last: Date.now() };
       await saveBook(b);
       show(b);
     }
@@ -965,23 +1141,28 @@
       document.body.classList.toggle("pdfbook", b.kind === "pdf" || b.kind === "pdfimg");
       document.body.classList.toggle("img", isImg());
       applySet();
+      clearRes();
       if (isImg()) return showImg(b, keep);
-      let text = b.text;
+      const isEpub = b.kind === "epub";
+      // EPUB 已經分好章：先接成一大段文字做簡轉繁，再照原本的章、段切回去
+      const SEP = "\n\u0001\n";
+      let text = isEpub ? b.chaps.map((c) => [c.title, ...c.paras].join("\n")).join(SEP) : b.text;
+      let shownName = b.name;
       const conv = S.s2t === "on" || (S.s2t === "auto" && isSimp(text));
       if (conv) {
         toast("簡轉繁中…", 5000);
-        try { text = await toTrad(text); toast(S.s2t === "auto" ? "偵測到簡體，已自動轉成繁體" : "已轉成繁體"); }
+        try { text = await toTrad(text); shownName = await toTrad(b.name); toast(S.s2t === "auto" ? "偵測到簡體，已自動轉成繁體" : "已轉成繁體"); }
         catch (e) { toast("簡轉繁載入失敗，先顯示原文", 2500); }
       }
-      chaps = splitBook(text);
+      chaps = isEpub ? text.split(SEP).map((blk) => { const ls = blk.split("\n"); return { title: ls[0], paras: ls.slice(1) }; }) : splitBook(text);
       let start = 0;
-      chaps.forEach((c) => { c.len = c.paras.reduce((a, p) => a + p.length, 0) + c.title.length; c.start = start; start += c.len; });
+      chaps.forEach((c) => { c.len = c.paras.reduce((a, p) => a + (p.charCodeAt(0) === 0 ? 300 : p.length), 0) + c.title.length; c.start = start; start += c.len; });
       total = Math.max(1, start);
-      $("title").textContent = b.name;
-      document.title = b.name + "｜閱讀器";
+      $("title").textContent = shownName;
+      document.title = shownName + "｜閱讀器";
       $("btnToc").textContent = "目錄";
       $("enc").value = b.enc || "auto";
-      $("encSet").hidden = b.kind === "pdf";
+      $("encSet").hidden = !!b.kind && b.kind !== "txt";
       $("welcome").hidden = true;
       $("viewer").hidden = false;
       $("bottom").hidden = false;
@@ -1032,6 +1213,7 @@
     async function showShelf() {
       book = null;
       document.body.classList.remove("img", "pdfbook");
+      clearRes();
       if (pdfTask) { pdfTask.destroy().catch(() => {}); pdfTask = null; pdfDoc = null; }
       urlCache.forEach((u) => URL.revokeObjectURL(u)); urlCache.clear(); cvCache.clear();
       $("btnToc").textContent = "目錄";
@@ -1063,7 +1245,7 @@
         o.type = "button"; o.className = "open";
         const n = document.createElement("span"); n.className = "name"; n.textContent = b.name;
         const m = document.createElement("span"); m.className = "meta";
-        const kind = { txt: "TXT", pdf: "PDF", pdfimg: "PDF 掃描版", images: b.files ? `圖片 ${b.files.length} 張` : "圖片" }[b.kind] || "TXT";
+        const kind = { txt: "TXT", pdf: "PDF", pdfimg: "PDF 掃描版", epub: "EPUB", images: b.epub ? "EPUB 漫畫" : b.files ? `圖片 ${b.files.length} 張` : "圖片" }[b.kind] || "TXT";
         m.textContent = `${kind}・讀到 ${b.pct || "0%"}・${(b.size / 1024 / 1024).toFixed(1)} MB・${new Date(b.last || Date.now()).toLocaleDateString("zh-TW")}${b.missing ? "・需要重新選檔" : ""}`;
         o.append(n, m);
         o.onclick = () => show(b);
@@ -1125,7 +1307,8 @@
         dbPut(book).catch(() => {}); drawMarks(); return toast("已加入書籤");
       }
       if (book.marks.some((m) => m.ch === pos.ch && m.p === pos.p)) return toast("這裡已經有書籤了");
-      const text = pos.p >= 0 ? (chaps[pos.ch].paras[pos.p] || chaps[pos.ch].title) : chaps[pos.ch].title;
+      let text = pos.p >= 0 ? (chaps[pos.ch].paras[pos.p] || chaps[pos.ch].title) : chaps[pos.ch].title;
+      if (text.charCodeAt(0) === 0) text = "插圖";
       book.marks.push({ ch: pos.ch, p: pos.p, text: text.slice(0, 80), time: Date.now() });
       dbPut(book).catch(() => {});
       drawMarks();
@@ -1144,7 +1327,7 @@
       outer: for (let c = 0; c < chaps.length; c++) {
         const ps = chaps[c].paras;
         for (let i = 0; i < ps.length; i++) {
-          if (!ps[i].toLowerCase().includes(ql)) continue;
+          if (ps[i].charCodeAt(0) === 0 || !ps[i].toLowerCase().includes(ql)) continue;
           n++;
           if (n <= 300) ul.append(hitRow(chaps[c].title, ps[i], () => { closeSheets(); render({ ch: c, p: i, flash: true }); }, null, q));
           if (n > 300) break outer;
@@ -1198,8 +1381,8 @@
     };
 
     // 點畫面翻頁
-    // 日漫（右到左）時，點左邊是下一頁
-    const rtl = () => isImg() && S.dir === "rtl";
+    // 翻頁方向設成「點左邊翻下一頁」時，左右對調（文字書、圖片書都一樣）
+    const rtl = () => S.dir === "rtl";
     const goLeft = () => (rtl() ? next() : prev());
     const goRight = () => (rtl() ? prev() : next());
     $("tapPrev").onclick = goLeft;
