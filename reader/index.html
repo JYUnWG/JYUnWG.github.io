@@ -761,10 +761,23 @@
 
     // 翻頁後回到新頁的開頭：上面；左右的話，只比畫面寬一點（例如 125%）就置中，把左右白邊各裁一點；
     // 放很大時從左邊開始（點左邊翻頁的書從右邊開始）
+    // 固定倍率時：每一頁都停在同一個位置（上下、左右都一樣），用比例記，視窗大小變了也對得上
+    const extraX = () => pagesEl.scrollWidth - pagesEl.clientWidth;
+    const extraY = () => pagesEl.scrollHeight - pagesEl.clientHeight;
+    function captureView() {
+      const ex = extraX(), ey = extraY();
+      return { rx: ex > 1 ? pagesEl.scrollLeft / ex : 0.5, ry: ey > 1 ? pagesEl.scrollTop / ey : 0 };
+    }
+    function applyView(v) {
+      pagesEl.scrollLeft = extraX() * v.rx;
+      pagesEl.scrollTop = extraY() * v.ry;
+    }
+
     function scrollStart(bottom) {
+      if (zlock) return applyView(book.zview || { rx: 0.5, ry: 0.5 });
       pagesEl.scrollTop = bottom ? pagesEl.scrollHeight : 0;
-      const extra = pagesEl.scrollWidth - pagesEl.clientWidth;
-      if (zlock || extra <= pagesEl.clientWidth * 0.4) pagesEl.scrollLeft = extra / 2;
+      const extra = extraX();
+      if (extra <= pagesEl.clientWidth * 0.4) pagesEl.scrollLeft = extra / 2;
       else pagesEl.scrollLeft = rtl() ? pagesEl.scrollWidth : 0;
     }
 
@@ -1630,10 +1643,14 @@
     $("zPct").onclick = () => zoomTo(1);
     $("zFit").onclick = () => setFit(fit === "width" ? "page" : "width");
     $("zLock").onclick = () => {
-      zlock = !zlock; zoomUI(); saveZoom();
-      toast(zlock ? `已固定 ${Math.round(zoom * 100)}%，點左右兩側或左右滑翻頁` : "已解除固定，可以放大縮小");
+      zlock = !zlock;
+      // 電腦、平板：記住現在看到的位置，之後每一頁都一樣；手機（窄螢幕）照原本：左右置中、從頁面最上面開始
+      if (zlock && book) book.zview = window.innerWidth < 600 ? { rx: 0.5, ry: 0 } : captureView();
       if (zlock) scrollStart(false);
+      zoomUI(); saveZoom();
+      toast(zlock ? `已固定 ${Math.round(zoom * 100)}%，點左右兩側或左右滑翻頁` : "已解除固定，可以放大縮小");
     };
+    // 固定時捲動只是暫時看一下（例如看頁底），翻頁後回到按下固定時的位置；要換位置就解除、調好、再固定
     Object.entries({ page: "整頁", width: "符合寬度" }).forEach(([v, label]) => {
       const b = document.createElement("button");
       b.type = "button"; b.className = "chip"; b.dataset.v = v; b.textContent = label;
